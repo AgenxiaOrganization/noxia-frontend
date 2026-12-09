@@ -43,7 +43,7 @@ export default function EmployeeTable({ employees, onEdit, onDelete, onToggleAct
   return (
     <>
       {/* Table (Desktop) */}
-      <div className="hidden md:block rounded-xl border overflow-hidden" style={{ background: '#1e293b', borderColor: '#334155' }}>
+      <div data-tour="employees-table" className="hidden md:block rounded-xl border overflow-hidden" style={{ background: '#1e293b', borderColor: '#334155' }}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

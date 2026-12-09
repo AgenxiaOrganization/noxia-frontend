@@ -125,7 +125,7 @@ export default function DashboardPage() {
           </div>
         </div>
         
-        <div className="flex bg-dark-900/60 p-1.5 rounded-xl border border-dark-800/60 backdrop-blur-sm">
+        <div data-tour="dash-period" className="flex bg-dark-900/60 p-1.5 rounded-xl border border-dark-800/60 backdrop-blur-sm">
           {[
             { id: 'day', label: 'Jour' },
             { id: 'week', label: 'Semaine' },
@@ -148,7 +148,7 @@ export default function DashboardPage() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div data-tour="dash-kpis" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div onClick={() => openModal('Détail du CA', [])} className="cursor-pointer">
           <KPICard 
             label={period === 'day' ? 'CA du jour' : period === 'week' ? 'CA de la semaine' : period === 'month' ? 'CA du mois' : 'CA de l\'année'} 
@@ -185,16 +185,16 @@ export default function DashboardPage() {
 
       {/* Graphique + Transactions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 h-full">
+        <div data-tour="dash-chart" className="lg:col-span-2 h-full">
           <SalesChart data={stats?.sales_chart || []} period={period} />
         </div>
-        <div className="lg:col-span-1 h-full">
+        <div data-tour="dash-transactions" className="lg:col-span-1 h-full">
           <RecentTransactions transactions={stats?.recent_transactions || []} />
         </div>
       </div>
 
       {/* Alertes stock & Top produit */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div data-tour="dash-alerts" className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <StockAlerts alerts={stats?.stock_alerts || []} />
         
         {/* Top produit */}

@@ -88,7 +88,7 @@ export function Sidebar({
         </div>
         
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto p-4 space-y-1.5 scrollbar-thin scrollbar-thumb-dark-800 scrollbar-track-transparent">
+        <nav data-tour="sidebar" className="flex-1 overflow-y-auto p-4 space-y-1.5 scrollbar-thin scrollbar-thumb-dark-800 scrollbar-track-transparent">
           {menuItems.map((item) => {
             const isActive = pathname === `/${item.id}` || pathname.startsWith(`/${item.id}/`)
             const Icon = item.icon
@@ -96,6 +96,7 @@ export function Sidebar({
             return (
               <Link
                 key={item.id}
+                data-tour={`nav-${item.id}`}
                 href={`/${item.id}`}
                 prefetch={true}
                 className={`relative flex items-center rounded-xl text-sm font-medium transition-all duration-200 overflow-hidden group ${

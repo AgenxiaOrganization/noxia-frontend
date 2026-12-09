@@ -41,7 +41,7 @@ interface StockTableProps {
 export default function StockTable({ products, movements = [], onAdjust }: StockTableProps) {
   return (
     <>
-      <div className="rounded-xl border overflow-hidden" style={{ background: '#1e293b', borderColor: '#334155' }}>
+      <div data-tour="stock-table" className="rounded-xl border overflow-hidden" style={{ background: '#1e293b', borderColor: '#334155' }}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

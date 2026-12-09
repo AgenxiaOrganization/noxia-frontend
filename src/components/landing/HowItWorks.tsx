@@ -1,4 +1,6 @@
+import { BookOpen, Download } from 'lucide-react'
 import { LandingImageCard } from './LandingImageCard'
+import { USER_GUIDE_URL } from './links'
 
 const STEPS = [
   {
@@ -43,6 +45,21 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
+
+        <div className="nx-card-soft mt-8 p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5" data-reveal>
+          <span className="shrink-0 w-12 h-12 rounded-xl flex items-center justify-center bg-indigo-500/15 text-indigo-300" aria-hidden="true">
+            <BookOpen className="w-6 h-6" />
+          </span>
+          <div className="flex-1">
+            <h3 className="text-lg font-semibold text-white">Le guide d&apos;utilisation complet</h3>
+            <p className="mt-1 text-slate-400 leading-relaxed">
+              Inscription, catalogue, plats composés, caisse, stock, équipe, finances, bot WhatsApp : chaque écran expliqué pas à pas, captures à l&apos;appui.
+            </p>
+          </div>
+          <a href={USER_GUIDE_URL} download className="nx-btn-secondary shrink-0">
+            <Download className="w-4 h-4" aria-hidden="true" /> Télécharger le guide (PDF)
+          </a>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12">
           <LandingImageCard

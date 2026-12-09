@@ -1,13 +1,14 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Menu, User, LogOut, Settings, Building2, FileText, CreditCard, ChevronDown, Copy, Check, Eye, EyeOff } from 'lucide-react'
+import { Menu, User, LogOut, Settings, Building2, FileText, CreditCard, ChevronDown, Copy, Check, Eye, EyeOff, Compass } from 'lucide-react'
 import Link from 'next/link'
 import { getUser, getCompany, getMembership, clearSession, saveSession } from '@/lib/auth'
 import { getMe } from '@/lib/api'
 import { getMySubscription, type Subscription } from '@/lib/api/subscription'
 import { NotificationBell } from './NotificationBell'
 import { NotificationIcon } from './NotificationIcon'
+import { startProductTour } from '@/components/tour/ProductTour'
 
 const SUBSCRIPTION_STATUS_LABELS: Record<Subscription['status'], { label: string; color: string }> = {
   trialing: { label: 'Essai', color: '#3b82f6' },
@@ -198,7 +199,7 @@ export function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
       </div>
 
       {/* Double Sélecteur Intégré Globalement dans la Topbar */}
-      <div className="hidden md:flex items-center gap-2">
+      <div data-tour="themes" className="hidden md:flex items-center gap-2">
         {/* Sélecteur de Thèmes (Accent / Police) */}
         <div className="flex items-center gap-1 bg-dark-900/60 px-2 py-1 rounded-lg border border-dark-800/40 backdrop-blur-sm" title="Couleur de police">
           <span className="text-[8px] uppercase tracking-wider font-extrabold text-dark-400 select-none mr-1.5">Police</span>
@@ -248,7 +249,7 @@ export function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
 
       {/* Droite */}
       <div className="flex items-center gap-4">
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-lg bg-dark-900/50 border border-dark-800/50">
+        <div data-tour="company-id" className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-lg bg-dark-900/50 border border-dark-800/50">
           <span className="text-xs text-dark-400">ID Établissement:</span>
           <code className="text-xs font-mono font-semibold text-primary-400">
             {showCompanyId ? userData.companyId : '*************'}
@@ -273,13 +274,13 @@ export function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
         <span className="text-xs font-medium text-dark-400 hidden sm:block">{time}</span>
 
         {/* Notifications et Alertes en temps réel */}
-        <div className="flex items-center gap-1">
+        <div data-tour="notifications" className="flex items-center gap-1">
           <NotificationIcon />
           <NotificationBell />
         </div>
 
         {/* Profil utilisateur */}
-        <div className="relative">
+        <div data-tour="profile" className="relative">
           <button
             onClick={() => setIsProfileOpen(!isProfileOpen)}
             className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition hover:bg-white/[0.04] group"
@@ -409,6 +410,16 @@ export function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
                     <CreditCard className="w-4 h-4 text-dark-400" />
                     Abonnement
                   </Link>
+                  <button
+                    className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition w-full text-left text-dark-300 hover:bg-white/[0.04] hover:text-white"
+                    onClick={() => {
+                      setIsProfileOpen(false)
+                      startProductTour()
+                    }}
+                  >
+                    <Compass className="w-4 h-4 text-dark-400" />
+                    Visite guidée
+                  </button>
                   <button
                     className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition w-full text-left text-red-400 hover:bg-red-500/10 hover:text-red-300"
                     onClick={() => {

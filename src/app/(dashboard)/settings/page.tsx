@@ -416,7 +416,7 @@ export default function SettingsPage() {
       )}
 
       {/* TABS */}
-      <div className="flex gap-2 overflow-x-auto pb-2">
+      <div data-tour="settings-tabs" className="flex gap-2 overflow-x-auto pb-2">
         {[
           { id: 'profile', label: 'Mon Profil', icon: User },
           { id: 'general', label: 'Général', icon: Building2 },

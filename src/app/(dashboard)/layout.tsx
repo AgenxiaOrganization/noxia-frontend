@@ -3,6 +3,7 @@
 import { Layout } from '@/components/layout/Layout'
 import { AssistantButton } from '@/components/ui/AssistantButton'
 import { PreOrderToastListener } from '@/components/layout/PreOrderToastListener'
+import { ProductTour } from '@/components/tour/ProductTour'
 import { useSessionGuard } from '@/lib/hooks/useSessionGuard'
 import { useSubscriptionGuard } from '@/lib/hooks/useSubscriptionGuard'
 import { useCompanySuspensionGuard } from '@/lib/hooks/useCompanySuspensionGuard'
@@ -25,6 +26,7 @@ export default function DashboardLayout({
       </Layout>
       <AssistantButton />
       <PreOrderToastListener />
+      <ProductTour />
       {subscriptionBlockStatus && (
         <SubscriptionBlockModal
           status={subscriptionBlockStatus}

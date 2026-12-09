@@ -1,4 +1,5 @@
 // src/components/landing/Footer.tsx
+import { USER_GUIDE_URL } from './links'
 
 export function Footer() {
   return (
@@ -51,6 +52,7 @@ export function Footer() {
             <h3 className="font-semibold mb-4 text-white text-base">Ressources</h3>
             <ul className="space-y-2 text-sm">
               <li><a href="#faq" className="hover:text-white transition" style={{ color: '#94a3b8' }}>FAQ</a></li>
+              <li><a href={USER_GUIDE_URL} download className="hover:text-white transition" style={{ color: '#94a3b8' }}>Guide d&apos;utilisation (PDF)</a></li>
               <li><a href="/cgu" className="hover:text-white transition" style={{ color: '#94a3b8' }}>CGU</a></li>
               <li><a href="/politique-confidentialite" className="hover:text-white transition" style={{ color: '#94a3b8' }}>Politique de confidentialité</a></li>
               <li><a href="/mentions-legales" className="hover:text-white transition" style={{ color: '#94a3b8' }}>Mentions légales</a></li>
