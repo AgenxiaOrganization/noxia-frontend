@@ -97,7 +97,8 @@ export default function StockPage() {
 
       const stockItemsMap = new Map(apiStockItems.map((item: any) => [item.product, item]))
 
-      const mappedProducts: Product[] = apiProducts.map((p: any) => {
+      // Un plat composé n'a pas de stock propre (ses éléments sont décomptés) : il n'a rien à faire ici.
+      const mappedProducts: Product[] = apiProducts.filter((p: any) => p.kind !== 'compose').map((p: any) => {
         const isCasier = p.packagings && p.packagings.length > 0 && p.packagings[0].name === 'Casier';
         const stockItem = stockItemsMap.get(p.id);
 

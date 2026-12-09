@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import {
   DollarSign, TrendingUp, TrendingDown, Wallet, 
@@ -229,12 +229,29 @@ function monthRange(month: string): { from: Date; to: Date } {
   return { from: new Date(year, monthIndex - 1, 1), to: new Date(year, monthIndex, 1) }
 }
 
+/** Mois courant (heure locale) au format YYYY-MM. */
+function currentMonth(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+}
+
+/** Les 24 derniers mois, du plus récent au plus ancien, pour le sélecteur. */
+function recentMonths(count = 24): { value: string; label: string }[] {
+  const now = new Date()
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const label = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+    return { value, label: label.charAt(0).toUpperCase() + label.slice(1) }
+  })
+}
+
 export default function FinancePage() {
   const [activeTab, setActiveTab] = useState<'compta' | 'tresorerie' | 'salaires' | 'tva'>('compta')
   
-  // Mois actuel sous forme YYYY-MM
-  const nowStr = new Date().toISOString().slice(0, 7)
-  const [selectedMonth, setSelectedMonth] = useState<string>(nowStr.startsWith('2026') ? nowStr : '2026-06')
+  // Mois actuel sous forme YYYY-MM (heure locale : le 1er à 00 h 30 est déjà le nouveau mois)
+  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth)
+  const monthOptions = useMemo(() => recentMonths(), [])
   const [loading, setLoading] = useState(true)
   const [isFeatureLocked, setIsFeatureLocked] = useState(false)
   const [exportingExcel, setExportingExcel] = useState(false)
@@ -649,11 +666,9 @@ export default function FinancePage() {
             onChange={(e) => setSelectedMonth(e.target.value)}
             className="px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm bg-slate-800 border border-slate-700 text-slate-300 outline-none focus:border-indigo-500 transition font-medium min-w-0"
           >
-            <option value="2026-07">Juillet 2026</option>
-            <option value="2026-06">Juin 2026</option>
-            <option value="2026-05">Mai 2026</option>
-            <option value="2026-04">Avril 2026</option>
-            <option value="2026-03">Mars 2026</option>
+            {monthOptions.map((m) => (
+              <option key={m.value} value={m.value}>{m.label}</option>
+            ))}
           </select>
         </div>
       </div>
@@ -662,7 +677,7 @@ export default function FinancePage() {
           longs ne tiennent pas sur un ecran de telephone) : padding/texte
           reduits sous sm pour montrer davantage d'onglets a la fois et
           suggerer plus clairement qu'il y en a d'autres a faire glisser. */}
-      <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-1 border-b border-slate-800 -mx-3 px-3 xs:mx-0 xs:px-0 scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent">
+      <div data-tour="finance-tabs" className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-1 border-b border-slate-800 -mx-3 px-3 xs:mx-0 xs:px-0 scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent">
         {[
           { id: 'compta', label: 'Comptabilité & Charges', icon: Receipt },
           { id: 'tresorerie', label: 'Trésorerie & Caisses', icon: Wallet },
