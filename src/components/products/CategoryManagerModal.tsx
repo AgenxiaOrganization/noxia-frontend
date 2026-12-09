@@ -28,11 +28,14 @@ export default function CategoryManagerModal({ categories, onChanged, onClose }:
   const subsOf = (id: number) => categories.filter(c => c.parent === id)
 
   const [name, setName] = useState('')
-  const [type, setType] = useState<Kind>('boisson')
+  // Aucun type présélectionné : une catégorie « Nourriture » laissée sur Boisson par défaut
+  // faisait proposer la vente au casier pour des plats.
+  const [type, setType] = useState<Kind | ''>('')
   const [parent, setParent] = useState<number | ''>('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editName, setEditName] = useState('')
   const [editParent, setEditParent] = useState<number | ''>('')
+  const [editType, setEditType] = useState<Kind>('boisson')
   const [busy, setBusy] = useState(false)
 
   const run = async (action: () => Promise<unknown>, success: string) => {
@@ -54,13 +57,19 @@ export default function CategoryManagerModal({ categories, onChanged, onClose }:
     const trimmed = name.trim()
     if (!trimmed) return
     const parentCategory = mains.find(c => c.id === parent)
+    const chosenType = parentCategory?.type ?? type
+    if (!chosenType) {
+      toast.error('Choisissez le type de la catégorie : Boisson, Nourriture ou Service.')
+      return
+    }
     const ok = await run(
-      () => createCategory({ name: trimmed, type: parentCategory?.type ?? type, parent: parentCategory?.id ?? null }),
+      () => createCategory({ name: trimmed, type: chosenType, parent: parentCategory?.id ?? null }),
       parentCategory ? `Sous-catégorie « ${trimmed} » ajoutée à ${parentCategory.name}` : `Catégorie « ${trimmed} » ajoutée`,
     )
     if (ok) {
       setName('')
       setParent('')
+      setType('')
     }
   }
 
@@ -68,6 +77,7 @@ export default function CategoryManagerModal({ categories, onChanged, onClose }:
     setEditingId(category.id)
     setEditName(category.name)
     setEditParent(category.parent ?? '')
+    setEditType(category.type)
   }
 
   const saveEdit = async (category: Category) => {
@@ -76,7 +86,7 @@ export default function CategoryManagerModal({ categories, onChanged, onClose }:
     const parentCategory = mains.find(c => c.id === editParent)
     const ok = await run(
       () => updateCategory(category.id, {
-        name: trimmed, type: parentCategory?.type ?? category.type, parent: parentCategory?.id ?? null,
+        name: trimmed, type: parentCategory?.type ?? editType, parent: parentCategory?.id ?? null,
       }),
       'Catégorie mise à jour',
     )
@@ -117,6 +127,17 @@ export default function CategoryManagerModal({ categories, onChanged, onClose }:
               <option key={m.id} value={m.id}>Sous-catégorie de {m.name}</option>
             ))}
           </select>
+          {editParent === '' && (
+            <select
+              value={editType}
+              onChange={e => setEditType(e.target.value as Kind)}
+              title={hasSubs ? 'Le type s’applique aussi à ses sous-catégories.' : undefined}
+              className="rounded-md px-3 py-1.5 text-sm text-white outline-none"
+              style={fieldStyle}
+            >
+              {(Object.keys(TYPE_LABELS) as Kind[]).map(k => <option key={k} value={k}>{TYPE_LABELS[k]}</option>)}
+            </select>
+          )}
           <div className="flex gap-1 justify-end">
             <button onClick={() => saveEdit(category)} disabled={busy} className="p-2 rounded-md bg-indigo-600 text-white hover:brightness-110" title="Enregistrer">
               <Check className="w-4 h-4" />
@@ -189,12 +210,13 @@ export default function CategoryManagerModal({ categories, onChanged, onClose }:
               className="rounded-lg px-3 py-2 text-sm text-white outline-none disabled:opacity-50"
               style={fieldStyle}
             >
+              <option value="" disabled>Type de la catégorie…</option>
               {(Object.keys(TYPE_LABELS) as Kind[]).map(k => <option key={k} value={k}>{TYPE_LABELS[k]}</option>)}
             </select>
           </div>
           <button
             onClick={add}
-            disabled={busy || !name.trim()}
+            disabled={busy || !name.trim() || (parent === '' && !type)}
             className="w-full px-4 py-2 rounded-lg text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
             style={{ background: '#4f46e5' }}
           >

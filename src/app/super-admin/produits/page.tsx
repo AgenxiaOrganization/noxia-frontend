@@ -29,6 +29,9 @@ function mapProduct(p: CatalogProduct): ProductFormValue {
     minStock: p.min_stock ?? 10,
     characteristics: p.attributes || {},
     photo: p.photo ?? null,
+    kind: p.kind ?? 'simple',
+    components: (p.components ?? []).map(c => ({ component: c.component, quantity: String(c.quantity) })),
+    optionGroups: p.option_groups ?? [],
   }
 }
 
@@ -214,6 +217,7 @@ export default function SuperAdminProduits() {
           product={editingProduct}
           categories={categories}
           suppliers={suppliers}
+          catalog={products.map(p => ({ id: p.id, name: p.name, kind: p.kind, categoryId: p.categoryId }))}
           isSaving={isSaving}
           onSubmit={handleSubmit}
           onClose={() => setIsModalOpen(false)}

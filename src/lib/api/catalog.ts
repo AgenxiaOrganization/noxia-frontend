@@ -24,6 +24,30 @@ export interface Category {
   updated_at?: string
 }
 
+/** Sorte d'article : simple (stock propre), élément d'un plat (portions), plat composé (sans stock propre). */
+export type ProductKind = 'simple' | 'element' | 'compose'
+
+export interface DishComponent {
+  component: number
+  component_name?: string
+  quantity: string
+}
+
+export interface DishOption {
+  id?: number
+  component: number
+  component_name?: string
+  extra_price: string
+}
+
+export interface DishOptionGroup {
+  id?: number
+  name: string
+  min_choices: number
+  max_choices: number
+  options: DishOption[]
+}
+
 export interface Product {
   id: number
   category: number | null
@@ -31,8 +55,13 @@ export interface Product {
   category_parent_name?: string | null
   name: string
   sku: string
+  kind?: ProductKind
   unit: 'unite' | 'bouteille' | 'casier' | 'plat' | 'portion' | 'service'
   price: string
+  /** Plat composé : éléments toujours présents. */
+  components?: DishComponent[]
+  /** Plat composé : choix proposés au client (accompagnement...). */
+  option_groups?: DishOptionGroup[]
   crate_price?: string | number | null
   is_active: boolean
   brand: string

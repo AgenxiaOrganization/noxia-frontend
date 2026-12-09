@@ -30,7 +30,7 @@ export default function ProductGrid<T extends ProductCardData>({
   renderExtra,
 }: ProductGridProps<T>) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <div data-tour="products-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       {products.map((product) => {
         const isServiceUnit = product.unit === 'service' || product.category?.toLowerCase().includes('service')
         const isInfinite = product.stock < 0 || isServiceUnit
@@ -66,7 +66,9 @@ export default function ProductGrid<T extends ProductCardData>({
                 <div className="min-w-0">
                   <h3 className="font-medium text-sm text-white truncate max-w-[150px]">{product.name}</h3>
                   <p className="text-xs" style={{ color: '#94a3b8' }}>
-                    {product.category} • {product.subCategory === 'casier' ? 'Par casier' : "À l'unité"}
+                    {product.category} • {product.kind === 'element' ? 'Élément'
+                      : product.kind === 'compose' ? 'Plat composé'
+                      : product.subCategory === 'casier' ? 'Par casier' : "À l'unité"}
                   </p>
                   {renderExtra?.(product)}
                 </div>
@@ -79,7 +81,7 @@ export default function ProductGrid<T extends ProductCardData>({
                   'bg-green-500/20 text-green-400'
                 }`}
               >
-                {isOutOfStock ? 'Rupture' : isLowStock ? 'Stock faible' : isInfinite ? 'Illimité' : 'OK'}
+                {isOutOfStock ? 'Rupture' : isLowStock ? 'Stock faible' : product.kind === 'compose' ? 'Plat composé' : isInfinite ? 'Illimité' : 'OK'}
               </span>
             </div>
 
@@ -91,7 +93,7 @@ export default function ProductGrid<T extends ProductCardData>({
               <div className="text-right">
                 <p className="text-xs" style={{ color: '#94a3b8' }}>Stock</p>
                 <p className={`font-semibold ${isLowStock && !isInfinite ? 'text-orange-400' : 'text-white'}`}>
-                  {isInfinite ? 'Illimité' : `${product.stock} ${product.unit}s`}
+                  {product.kind === 'compose' ? 'Selon ses éléments' : isInfinite ? 'Illimité' : `${product.stock} ${product.unit}s`}
                 </p>
               </div>
             </div>

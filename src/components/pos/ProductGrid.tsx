@@ -33,7 +33,7 @@ export default function ProductGrid({
   addToCart
 }: ProductGridProps) {
   return (
-    <div className="lg:col-span-2 space-y-4">
+    <div data-tour="pos-products" className="lg:col-span-2 space-y-4">
       {/* Barre de recherche */}
       <div className="relative mt-4 sm:mt-0">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-500" />
@@ -104,7 +104,7 @@ export default function ProductGrid({
               ) : (
                 <p className="text-xs text-primary-400 font-medium flex items-center gap-1">
                   <Sparkles className="w-3 h-3 text-primary-400" />
-                  Illimité
+                  {product.kind === 'compose' ? 'Plat composé' : 'Illimité'}
                 </p>
               )}
             </button>

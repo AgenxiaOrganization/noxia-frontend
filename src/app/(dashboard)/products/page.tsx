@@ -8,6 +8,7 @@ import {
 import CategoryManagerModal from '@/components/products/CategoryManagerModal'
 import { getProducts, createProduct, updateProduct, deleteProduct as deleteProductApi, getCategories, createCategory, createCategoryCharacteristic, uploadProductPhoto } from '../../../lib/api/catalog'
 import { getSuppliers, createSupplier, Supplier } from '../../../lib/api/inventory'
+import type { DishOptionGroup, ProductKind } from '../../../lib/api/catalog'
 import { ensureArray, invalidateApiCache } from '@/lib/api'
 import { useWebSockets } from '../../../lib/hooks/useWebSockets'
 import Loader from '@/components/ui/Loader'
@@ -34,6 +35,9 @@ interface Product {
   minStock?: number
   characteristics?: Record<string, string>
   photo?: string | null
+  kind?: ProductKind
+  components?: { component: number; quantity: string }[]
+  optionGroups?: DishOptionGroup[]
 }
 
 export default function ProductsPage() {
@@ -152,6 +156,9 @@ export default function ProductsPage() {
             minStock: p.min_stock !== undefined ? p.min_stock : 10,
             characteristics: p.attributes || {},
             photo: p.photo ?? null,
+            kind: p.kind ?? 'simple',
+            components: (p.components ?? []).map((c: any) => ({ component: c.component, quantity: String(c.quantity) })),
+            optionGroups: p.option_groups ?? [],
           }
         }))
       } else {
@@ -210,7 +217,7 @@ export default function ProductsPage() {
       toast.promise(savePromise, {
         loading: editingProduct ? "Modification du produit..." : "Création du produit...",
         success: editingProduct ? "✅ Produit modifié avec succès !" : "✅ Produit créé avec succès !",
-        error: "❌ Erreur lors de la sauvegarde."
+        error: (err: unknown) => (err instanceof Error && err.message ? `❌ ${err.message}` : "❌ Erreur lors de la sauvegarde."),
       })
 
       const saved = await savePromise
@@ -238,9 +245,14 @@ export default function ProductsPage() {
       toast.promise(deletePromise, {
         loading: 'Suppression du produit en cours...',
         success: '✅ Produit supprimé avec succès !',
-        error: 'Erreur lors de la suppression.'
+        // Le serveur explique un refus (élément utilisé dans un plat, produit déjà vendu).
+        error: (err: unknown) => (err instanceof Error && err.message ? err.message : 'Erreur lors de la suppression.'),
       })
-      await deletePromise
+      try {
+        await deletePromise
+      } catch {
+        return
+      }
       await loadData(true)
     }
   }
@@ -371,6 +383,7 @@ export default function ProductsPage() {
           product={editingProduct}
           categories={categoriesData}
           suppliers={suppliers}
+          catalog={products.map(p => ({ id: p.id, name: p.name, kind: p.kind, categoryId: p.categoryId }))}
           isSaving={isSaving}
           onSubmit={handleSubmit}
           onClose={() => setIsModalOpen(false)}

@@ -1,5 +1,5 @@
 import { ShoppingCart, Trash2, Minus, Plus, X, Layers } from 'lucide-react'
-import { CartItem, Product, cartKey } from './types'
+import { CartItem, Product, cartKey, chosenOptions } from './types'
 
 interface CartSidebarProps {
   cart: CartItem[]
@@ -27,6 +27,7 @@ export default function CartSidebar({
 }: CartSidebarProps) {
   return (
     <div
+      data-tour="pos-cart"
       className="rounded-2xl border border-dark-800/40 p-5 flex flex-col h-full min-h-[400px] glass-card"
     >
       <div className="flex items-center justify-between mb-3">
@@ -69,6 +70,11 @@ export default function CartSidebar({
               >
                 <div className="flex-1 min-w-0 pr-2">
                   <span className="font-medium text-white truncate block">{product.name}</span>
+                  {chosenOptions(product, item.optionIds).length > 0 && (
+                    <span className="text-[11px] text-primary-400 block truncate">
+                      {chosenOptions(product, item.optionIds).map(o => o.name).join(', ')}
+                    </span>
+                  )}
                   {formula && (
                     <span className="text-[11px] text-primary-400 flex items-center gap-1">
                       <Layers className="w-3 h-3" /> {formula.name} ({formula.unitsSold * item.qty} unités)

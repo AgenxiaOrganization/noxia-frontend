@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ImagePlus, Plus, Search, Sparkles, X } from 'lucide-react'
+import { ChefHat, ImagePlus, Layers, Package, Plus, Search, Sparkles, X } from 'lucide-react'
 import type { Supplier } from '@/lib/api/inventory'
+import type { DishOptionGroup, ProductKind } from '@/lib/api/catalog'
+import DishCompositionEditor, { type DishCandidate, type DishComponentRow } from './DishCompositionEditor'
 
 export interface ProductFormCategory {
   id: number
@@ -28,6 +30,17 @@ export interface ProductFormValue {
   minStock?: number
   characteristics?: Record<string, string>
   photo?: string | null
+  kind?: ProductKind
+  components?: { component: number; quantity: string }[]
+  optionGroups?: DishOptionGroup[]
+}
+
+/** Sorte proposée par défaut pour un article Nourriture, d'après le nom de sa sous-catégorie. */
+export function suggestFoodKind(categoryName: string | undefined): ProductKind {
+  const name = (categoryName || '').toLowerCase()
+  if (/accompagn|garnitur|sauce|suppl|extra|légume|legume/.test(name)) return 'element'
+  if (/plat|grillad|braise|braisé|menu|repas|formule/.test(name)) return 'compose'
+  return 'simple'
 }
 
 /** Construit le payload attendu par POST/PUT /catalog/products/, à partir du formulaire. */
@@ -35,11 +48,15 @@ export function buildProductApiPayload(formData: FormState, categories: ProductF
   const categoryType = categories.find(c => c.id === formData.categoryId)?.type
   const isService = categoryType === 'service' || formData.category?.toLowerCase().includes('service')
 
+  const isFood = categoryType === 'nourriture'
+  const kind: ProductKind = isFood ? formData.kind : 'simple'
+  const isDish = kind === 'compose'
+
   let unitVal: 'unite' | 'bouteille' | 'casier' | 'plat' | 'portion' | 'service' = 'unite'
   if (isService) {
     unitVal = 'service'
-  } else if (categoryType === 'nourriture') {
-    unitVal = 'plat'
+  } else if (isFood) {
+    unitVal = kind === 'compose' ? 'plat' : kind === 'element' ? 'portion' : 'unite'
   } else if (formData.unit && ['unite', 'bouteille', 'casier', 'plat', 'portion', 'service'].includes(formData.unit)) {
     unitVal = formData.unit as any
   }
@@ -51,6 +68,13 @@ export function buildProductApiPayload(formData: FormState, categories: ProductF
   return {
     name,
     category: formData.categoryId,
+    kind,
+    // Un plat composé n'a pas de stock propre : ses éléments sont décomptés à chaque vente.
+    components: isDish ? formData.components.filter(c => c.component) : [],
+    option_groups: isDish ? formData.optionGroups.map(g => ({
+      name: g.name.trim(), min_choices: g.min_choices, max_choices: g.max_choices,
+      options: g.options.filter(o => o.component).map(o => ({ component: o.component, extra_price: o.extra_price || '0' })),
+    })) : [],
     price: formData.pricePerUnit?.toString() || '0',
     crate_price: formData.cratePrice !== '' && formData.cratePrice !== null && formData.cratePrice !== undefined ? formData.cratePrice.toString() : null,
     unit: unitVal,
@@ -59,8 +83,8 @@ export function buildProductApiPayload(formData: FormState, categories: ProductF
     alcohol_percentage: null,
     volume_cl: null,
     attributes: formData.characteristics,
-    initial_stock: isService ? -1 : (formData.subCategory === 'casier' ? formData.stock * formData.unitsPerPackage : formData.stock),
-    initial_min_stock: isService ? 0 : formData.minStock,
+    initial_stock: isService || isDish ? -1 : (formData.subCategory === 'casier' ? formData.stock * formData.unitsPerPackage : formData.stock),
+    initial_min_stock: isService || isDish ? 0 : formData.minStock,
     units_per_package: formData.subCategory === 'casier' ? formData.unitsPerPackage : 1,
     supplier: formData.supplierId,
   }
@@ -79,6 +103,9 @@ interface FormState {
   supplierId: number | null
   minStock: number
   characteristics: Record<string, string>
+  kind: ProductKind
+  components: DishComponentRow[]
+  optionGroups: DishOptionGroup[]
 }
 
 function initialFormState(product: ProductFormValue | null, categories: ProductFormCategory[]): FormState {
@@ -96,6 +123,9 @@ function initialFormState(product: ProductFormValue | null, categories: ProductF
       supplierId: product.supplierId ?? null,
       minStock: product.minStock || 10,
       characteristics: product.characteristics || {},
+      kind: product.kind || 'simple',
+      components: product.components || [],
+      optionGroups: product.optionGroups || [],
     }
   }
   return {
@@ -111,6 +141,9 @@ function initialFormState(product: ProductFormValue | null, categories: ProductF
     supplierId: null,
     minStock: 10,
     characteristics: {},
+    kind: 'simple',
+    components: [],
+    optionGroups: [],
   }
 }
 
@@ -118,6 +151,8 @@ interface ProductFormModalProps {
   product: ProductFormValue | null
   categories: ProductFormCategory[]
   suppliers: Supplier[]
+  /** Produits existants, proposés comme éléments d'un plat composé. */
+  catalog?: DishCandidate[]
   isSaving: boolean
   onSubmit: (apiData: ReturnType<typeof buildProductApiPayload>, photoFile: File | null) => void
   onClose: () => void
@@ -132,7 +167,7 @@ interface ProductFormModalProps {
  * multipart séparé géré par le parent (voir uploadProductPhoto), le payload
  * JSON principal ne transite jamais le fichier lui-même.
  */
-export default function ProductFormModal({ product, categories, suppliers, isSaving, onSubmit, onClose }: ProductFormModalProps) {
+export default function ProductFormModal({ product, categories, suppliers, catalog = [], isSaving, onSubmit, onClose }: ProductFormModalProps) {
   const [formData, setFormData] = useState<FormState>(() => initialFormState(product, categories))
   const [charKey, setCharKey] = useState('')
   const [charValue, setCharValue] = useState('')
@@ -170,11 +205,26 @@ export default function ProductFormModal({ product, categories, suppliers, isSav
     ...(currentCategory?.parent ? mainCategory?.characteristics || [] : []),
   ]
   const selectCategory = (id: number) => {
-    setFormData({ ...formData, categoryId: id, category: categories.find(c => c.id === id)?.name || 'boisson' })
+    const chosen = categories.find(c => c.id === id)
+    setFormData(prev => ({
+      ...prev,
+      categoryId: id,
+      category: chosen?.name || 'boisson',
+      // Nouvel article Nourriture : la sous-catégorie suggère la sorte (Accompagnement -> élément...).
+      kind: !product && chosen?.type === 'nourriture' ? suggestFoodKind(chosen.parent ? chosen.name : '') : prev.kind,
+    }))
   }
-  const categoryType = categories.find(c => c.id === formData.categoryId)?.type
-  const isBoisson = categoryType === 'boisson' || formData.category?.toLowerCase().includes('boisson')
-  const isService = categoryType === 'service' || formData.category?.toLowerCase().includes('service')
+  // Le type vient de la catégorie (une sous-catégorie hérite de celui de sa catégorie principale),
+  // jamais de son nom : « Nourriture » enregistrée en type Boisson resterait une boisson.
+  const categoryType = currentCategory?.type
+  const isBoisson = categoryType === 'boisson'
+  const isService = categoryType === 'service'
+  const isFood = categoryType === 'nourriture'
+  const kind: ProductKind = isFood ? formData.kind : 'simple'
+  const isDish = kind === 'compose'
+  const looksLikeFood = !isFood && /nourrit|nouri|cuisine|plat|repas|accompagn|grillad/i.test(
+    `${mainCategory?.name ?? ''} ${currentCategory?.name ?? ''}`,
+  )
 
   useEffect(() => {
     if (isBoisson) {
@@ -203,8 +253,23 @@ export default function ProductFormModal({ product, categories, suppliers, isSav
     })
   }
 
+  const [formError, setFormError] = useState<string | null>(null)
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (isDish) {
+      const components = formData.components.filter(c => c.component)
+      if (components.length === 0 && formData.optionGroups.length === 0) {
+        setFormError('Ajoutez au moins un élément ou un choix au plat.')
+        return
+      }
+      for (const g of formData.optionGroups) {
+        if (!g.name.trim()) { setFormError('Donnez un nom à chaque choix (ex. Accompagnement).'); return }
+        if (g.options.filter(o => o.component).length === 0) { setFormError(`Le choix « ${g.name} » ne propose aucune option.`); return }
+        if (g.min_choices > g.max_choices) { setFormError(`Le choix « ${g.name} » : le minimum dépasse le maximum.`); return }
+      }
+    }
+    setFormError(null)
     onSubmit(buildProductApiPayload(formData, categories), photoFile)
   }
 
@@ -298,6 +363,47 @@ export default function ProductFormModal({ product, categories, suppliers, isSav
             </div>
           )}
 
+          {looksLikeFood && (
+            <p className="text-xs rounded-lg px-3 py-2" style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+              La catégorie « {mainCategory?.name} » est enregistrée comme {isBoisson ? 'Boisson' : 'Service'}.
+              Pour vendre des plats, changez son type en « Nourriture » dans Catégories.
+            </p>
+          )}
+
+          {isFood && (
+            <div>
+              <label className="block text-xs mb-2" style={{ color: '#94a3b8' }}>Comment vendez-vous cet article ? *</label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {([
+                  { value: 'compose', icon: ChefHat, title: 'Plat composé', hint: 'Plusieurs éléments, avec ou sans choix (accompagnement…)' },
+                  { value: 'element', icon: Layers, title: 'Élément / accompagnement', hint: 'Alloco, frites, riz, sauce… vendu seul ou dans un plat' },
+                  { value: 'simple', icon: Package, title: 'Article simple', hint: 'Brochette, sandwich, part de gâteau' },
+                ] as const).map(option => {
+                  const active = formData.kind === option.value
+                  const Icon = option.icon
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, kind: option.value }))}
+                      className="text-left rounded-xl p-3 transition"
+                      style={{
+                        background: active ? 'rgba(99, 102, 241, 0.15)' : 'rgba(51, 65, 85, 0.3)',
+                        border: `1px solid ${active ? '#6366f1' : '#334155'}`,
+                      }}
+                      aria-pressed={active}
+                    >
+                      <Icon className="w-5 h-5 mb-1" style={{ color: active ? '#818cf8' : '#64748b' }} />
+                      <p className="text-sm font-semibold text-white">{option.title}</p>
+                      <p className="text-[11px] leading-snug" style={{ color: '#94a3b8' }}>{option.hint}</p>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {isBoisson && (
           <div>
             <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>Type de vente *</label>
             {isBoisson ? (
@@ -320,10 +426,13 @@ export default function ProductFormModal({ product, categories, suppliers, isSav
               />
             )}
           </div>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div>
-              <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>Prix unitaire (F) *</label>
+              <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>
+                {isDish ? 'Prix du plat (F) *' : kind === 'element' ? 'Prix vendu seul (F) *' : isFood ? 'Prix (F) *' : 'Prix unitaire (F) *'}
+              </label>
               <input
                 type="number"
                 min="0"
@@ -354,7 +463,14 @@ export default function ProductFormModal({ product, categories, suppliers, isSav
               </div>
             )}
 
-            {isService ? (
+            {isDish ? (
+              <div className="col-span-1 sm:col-span-4 p-3 rounded-xl flex items-center gap-2.5" style={{ background: 'rgba(34, 197, 94, 0.1)', border: '1px solid rgba(34, 197, 94, 0.3)' }}>
+                <ChefHat className="w-5 h-5 text-green-400 shrink-0" />
+                <p className="text-xs text-slate-300">
+                  Pas de stock à saisir : chaque plat vendu retire du stock ses éléments et l&apos;accompagnement choisi.
+                </p>
+              </div>
+            ) : isService ? (
               <div className="col-span-1 sm:col-span-4 p-3 rounded-xl flex items-center gap-2.5" style={{ background: 'rgba(99, 102, 241, 0.12)', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
                 <Sparkles className="w-5 h-5 text-indigo-400 shrink-0" />
                 <div>
@@ -394,7 +510,7 @@ export default function ProductFormModal({ product, categories, suppliers, isSav
                   </>
                 ) : (
                   <div>
-                    <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>Quantité en stock</label>
+                    <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>{kind === 'element' ? 'Portions en stock' : 'Quantité en stock'}</label>
                     <input
                       type="number"
                       min="0"
@@ -424,7 +540,18 @@ export default function ProductFormModal({ product, categories, suppliers, isSav
             )}
           </div>
 
-          {formData.subCategory === 'casier' && (
+          {isDish && (
+            <DishCompositionEditor
+              dishId={product?.id}
+              candidates={catalog}
+              categories={categories}
+              components={formData.components}
+              optionGroups={formData.optionGroups}
+              onChange={(components, optionGroups) => setFormData(prev => ({ ...prev, components, optionGroups }))}
+            />
+          )}
+
+          {isBoisson && formData.subCategory === 'casier' && (
             <p className="text-xs" style={{ color: '#22c55e' }}>
               Total en stock : {formData.unitsPerPackage * formData.stock} unités
             </p>
@@ -541,6 +668,12 @@ export default function ProductFormModal({ product, categories, suppliers, isSav
               <p className="text-xs mt-1" style={{ color: '#64748b' }}>Aucune caractéristique ajoutée</p>
             )}
           </div>
+
+          {formError && (
+            <p className="text-sm rounded-lg px-3 py-2" style={{ background: 'rgba(239, 68, 68, 0.12)', color: '#f87171' }} role="alert">
+              {formError}
+            </p>
+          )}
 
           <div className="flex gap-3 pt-4 border-t" style={{ borderColor: '#334155' }}>
             <button

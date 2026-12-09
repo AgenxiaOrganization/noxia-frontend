@@ -10,7 +10,8 @@ import { getUser, getMembership } from '../../../lib/auth'
 import { toast } from 'sonner'
 import { FeatureLockedScreen, isFeatureNotIncludedError } from '@/components/ui/FeatureLockedScreen'
 
-import { Product, CartItem, cartKey } from '../../../components/pos/types'
+import { Product, CartItem, cartKey, chosenOptions } from '../../../components/pos/types'
+import DishOptionChooser from '../../../components/pos/DishOptionChooser'
 import ProductGrid from '../../../components/pos/ProductGrid'
 import FormulaChooser from '../../../components/pos/FormulaChooser'
 import CartSidebar from '../../../components/pos/CartSidebar'
@@ -42,6 +43,7 @@ export default function POSPage() {
   const [categoriesList, setCategoriesList] = useState<string[]>(['boisson'])
   const [isFeatureLocked, setIsFeatureLocked] = useState(false)
   const [formulaChoiceProduct, setFormulaChoiceProduct] = useState<Product | null>(null)
+  const [dishChoiceProduct, setDishChoiceProduct] = useState<Product | null>(null)
 
 
   const loadData = async () => {
@@ -76,6 +78,11 @@ export default function POSPage() {
             formulas: (p.formulas || [])
               .filter((f: any) => f.is_active)
               .map((f: any) => ({ id: f.id, name: f.name, unitsSold: f.units_sold, price: parseFloat(f.price) })),
+            kind: p.kind ?? 'simple',
+            optionGroups: (p.option_groups || []).map((g: any) => ({
+              id: g.id, name: g.name, minChoices: g.min_choices, maxChoices: g.max_choices,
+              options: (g.options || []).map((o: any) => ({ id: o.id, name: o.component_name, extraPrice: parseFloat(o.extra_price) || 0 })),
+            })),
           }
         }))
       }
@@ -149,7 +156,10 @@ export default function POSPage() {
   const linePrice = (item: CartItem) => {
     const product = getProduct(item.productId)
     const formula = getFormula(product, item.formulaId)
-    return formula ? formula.price : (product?.price ?? 0)
+    if (formula) return formula.price
+    // Plat composé : prix du plat + suppléments des options choisies (recalculé à l'identique côté serveur).
+    const extras = chosenOptions(product, item.optionIds).reduce((acc, o) => acc + o.extraPrice, 0)
+    return (product?.price ?? 0) + extras
   }
 
   // Le stock est vérifié sur toutes les lignes du même produit (unité + formules).
@@ -165,18 +175,22 @@ export default function POSPage() {
   }
 
   // --- Panier ---
-  const addLine = (productId: number, formulaId: number | null) => {
-    const key = cartKey({ productId, formulaId })
+  const addLine = (productId: number, formulaId: number | null, optionIds: number[] = []) => {
+    const key = cartKey({ productId, formulaId, optionIds })
     const existing = cart.find(item => cartKey(item) === key)
     const nextCart = existing
       ? cart.map(item => cartKey(item) === key ? { ...item, qty: item.qty + 1 } : item)
-      : [...cart, { productId, formulaId, qty: 1 }]
+      : [...cart, { productId, formulaId, qty: 1, optionIds }]
     if (fitsStock(nextCart, productId)) setCart(nextCart)
   }
 
   const addToCart = (productId: number) => {
     const product = getProduct(productId)
     if (!product) return
+    if (product.kind === 'compose' && (product.optionGroups?.length ?? 0) > 0) {
+      setDishChoiceProduct(product)
+      return
+    }
     if (product.formulas && product.formulas.length > 0) {
       setFormulaChoiceProduct(product)
       return
@@ -240,7 +254,8 @@ export default function POSPage() {
       return {
         product: item.productId,
         quantity: item.qty.toString(),
-        unit_price: p ? p.price.toString() : "0"
+        unit_price: p ? p.price.toString() : "0",
+        ...(item.optionIds?.length ? { options: item.optionIds } : {}),
       }
     })
 
@@ -277,7 +292,8 @@ export default function POSPage() {
       })
       .catch((err) => {
         console.error("Erreur lors de l'encaissement:", err)
-        toast.error("❌ Échec de l'enregistrement de la vente.")
+        // Le serveur précise la cause (ex. « Stock insuffisant pour Frites. ») : on l'affiche.
+        toast.error(`❌ Échec de l'enregistrement de la vente.${err instanceof Error && err.message ? ` ${err.message}` : ''}`)
         // Restaurer le panier et les stocks en cas d'erreur
         setCart(backupCart)
         loadData()
@@ -362,6 +378,15 @@ export default function POSPage() {
           onViewReceipt={(sale) => setSelectedReceiptSale(sale)}
         />
       )}
+
+      <DishOptionChooser
+        product={dishChoiceProduct}
+        onChoose={(optionIds) => {
+          if (dishChoiceProduct) addLine(dishChoiceProduct.id, null, optionIds)
+          setDishChoiceProduct(null)
+        }}
+        onClose={() => setDishChoiceProduct(null)}
+      />
 
       <FormulaChooser
         product={formulaChoiceProduct}

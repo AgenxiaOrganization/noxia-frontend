@@ -9,4 +9,6 @@ export interface ProductCardData {
   minStock?: number
   characteristics?: Record<string, string>
   photo?: string | null
+  /** 'compose' : plat sans stock propre (ses éléments sont décomptés). */
+  kind?: 'simple' | 'element' | 'compose'
 }

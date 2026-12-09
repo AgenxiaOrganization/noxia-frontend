@@ -99,7 +99,7 @@ export default function DailySalesList({
   }
 
   return (
-    <div className="bg-dark-900 border border-dark-800/80 rounded-2xl p-4 sm:p-6 space-y-5 shadow-xl">
+    <div data-tour="pos-daily" className="bg-dark-900 border border-dark-800/80 rounded-2xl p-4 sm:p-6 space-y-5 shadow-xl">
       {/* En-tête de la section avec statut temps réel */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dark-800 pb-4">
         <div className="flex items-center gap-3">
@@ -248,7 +248,7 @@ export default function DailySalesList({
                 const itemsSummary = (sale.items || [])
                   .map(item => item.formula_name
                     ? saleItemLabel(item)
-                    : `${item.product_name || 'Produit'} x${parseFloat(item.quantity || '1')}`)
+                    : `${saleItemLabel(item)} x${parseFloat(item.quantity || '1')}`)
                   .join(', ') || 'Articles enregistrés'
 
                 const totalVal = parseFloat(sale.total_amount || '0')

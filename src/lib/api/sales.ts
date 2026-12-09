@@ -20,12 +20,16 @@ export interface SaleItem {
   /** Nom de la formule au moment de la vente (conservé même si elle est supprimée depuis). */
   formula_name?: string
   formula_count?: number
+  /** Plat composé : options choisies, figées au moment de la vente. */
+  options?: { id: number; group: string; name: string; extra_price: string }[]
 }
 
-/** Libellé d'une ligne de ticket : « Régab 65cl (2 x Pack 3) » pour une vente par formule. */
+/** Libellé d'une ligne de ticket : « Régab 65cl (2 x Pack 3) » pour une vente par formule,
+ *  « Poulet braisé (Frites) » pour un plat avec accompagnement. */
 export function saleItemLabel(item: SaleItem): string {
   const name = item.product_name || 'Produit'
-  return item.formula_name ? `${name} (${item.formula_count ?? 1} x ${item.formula_name})` : name
+  if (item.formula_name) return `${name} (${item.formula_count ?? 1} x ${item.formula_name})`
+  return item.options?.length ? `${name} (${item.options.map(o => o.name).join(', ')})` : name
 }
 
 export interface Sale {
