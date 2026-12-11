@@ -6,7 +6,7 @@ import {
   X, Save, AlertCircle, Check, PlusCircle, MinusCircle, QrCode, FolderTree
 } from 'lucide-react'
 import CategoryManagerModal from '@/components/products/CategoryManagerModal'
-import { getProducts, createProduct, updateProduct, deleteProduct as deleteProductApi, getCategories, createCategory, createCategoryCharacteristic, uploadProductPhoto } from '../../../lib/api/catalog'
+import { getProducts, createProduct, updateProduct, deleteProduct as deleteProductApi, getCategories, createCategory, updateCategory, createCategoryCharacteristic, uploadProductPhoto } from '../../../lib/api/catalog'
 import { getSuppliers, createSupplier, Supplier } from '../../../lib/api/inventory'
 import type { DishOptionGroup, ProductKind } from '../../../lib/api/catalog'
 import { ensureArray, invalidateApiCache } from '@/lib/api'
@@ -387,6 +387,19 @@ export default function ProductsPage() {
           isSaving={isSaving}
           onSubmit={handleSubmit}
           onClose={() => setIsModalOpen(false)}
+          onFixCategoryType={async (categoryId, type) => {
+            const category = categoriesData.find(c => c.id === categoryId)
+            if (!category) return
+            try {
+              await updateCategory(categoryId, { name: category.name, type, parent: null })
+              invalidateApiCache('/catalog')
+              await loadData(true)
+              toast.success(`« ${category.name} » est maintenant une catégorie Nourriture (sous-catégories comprises)`)
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : 'Impossible de modifier la catégorie')
+              throw err
+            }
+          }}
         />
       )}
 

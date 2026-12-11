@@ -156,6 +156,8 @@ interface ProductFormModalProps {
   isSaving: boolean
   onSubmit: (apiData: ReturnType<typeof buildProductApiPayload>, photoFile: File | null) => void
   onClose: () => void
+  /** Corrige le type d'une catégorie principale (bouton du message « réglée comme boissons »). */
+  onFixCategoryType?: (categoryId: number, type: ProductFormCategory['type']) => Promise<void>
 }
 
 /**
@@ -167,7 +169,9 @@ interface ProductFormModalProps {
  * multipart séparé géré par le parent (voir uploadProductPhoto), le payload
  * JSON principal ne transite jamais le fichier lui-même.
  */
-export default function ProductFormModal({ product, categories, suppliers, catalog = [], isSaving, onSubmit, onClose }: ProductFormModalProps) {
+export default function ProductFormModal({
+  product, categories, suppliers, catalog = [], isSaving, onSubmit, onClose, onFixCategoryType,
+}: ProductFormModalProps) {
   const [formData, setFormData] = useState<FormState>(() => initialFormState(product, categories))
   const [charKey, setCharKey] = useState('')
   const [charValue, setCharValue] = useState('')
@@ -225,6 +229,22 @@ export default function ProductFormModal({ product, categories, suppliers, catal
   const looksLikeFood = !isFood && /nourrit|nouri|cuisine|plat|repas|accompagn|grillad/i.test(
     `${mainCategory?.name ?? ''} ${currentCategory?.name ?? ''}`,
   )
+  const [fixingType, setFixingType] = useState(false)
+  // Corrige en un clic le type de la catégorie principale (ses sous-catégories suivent, côté serveur).
+  const fixCategoryType = async () => {
+    if (!onFixCategoryType || !mainCategory) return
+    setFixingType(true)
+    try {
+      await onFixCategoryType(mainCategory.id, 'nourriture')
+      if (!product) {
+        setFormData(prev => ({ ...prev, kind: suggestFoodKind(currentCategory?.parent ? currentCategory.name : '') }))
+      }
+    } catch {
+      // Le parent affiche déjà l'erreur.
+    } finally {
+      setFixingType(false)
+    }
+  }
 
   useEffect(() => {
     if (isBoisson) {
@@ -235,7 +255,7 @@ export default function ProductFormModal({ product, categories, suppliers, catal
       setFormData(prev => ({ ...prev, subCategory: 'unite' }))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData.categoryId, formData.category])
+  }, [formData.categoryId, formData.category, categoryType])
 
   const addCharacteristic = () => {
     if (charKey.trim() && charValue.trim()) {
@@ -364,10 +384,25 @@ export default function ProductFormModal({ product, categories, suppliers, catal
           )}
 
           {looksLikeFood && (
-            <p className="text-xs rounded-lg px-3 py-2" style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
-              La catégorie « {mainCategory?.name} » est enregistrée comme {isBoisson ? 'Boisson' : 'Service'}.
-              Pour vendre des plats, changez son type en « Nourriture » dans Catégories.
-            </p>
+            <div className="text-xs rounded-lg px-3 py-2.5 space-y-2" style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+              <p>
+                <strong>« {mainCategory?.name} » est réglée comme une catégorie de {isBoisson ? 'boissons' : 'services'}.</strong>{' '}
+                C&apos;est pour ça que le formulaire vous propose {isBoisson ? 'des casiers' : 'un service'} au lieu
+                des plats et des accompagnements.
+              </p>
+              {onFixCategoryType ? (
+                <button
+                  type="button"
+                  onClick={fixCategoryType}
+                  disabled={fixingType}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-900 bg-amber-400 hover:bg-amber-300 transition disabled:opacity-60"
+                >
+                  {fixingType ? 'Correction…' : `Corriger : « ${mainCategory?.name} » devient une catégorie Nourriture`}
+                </button>
+              ) : (
+                <p>Corrigez son type dans Catégories (icône crayon), en choisissant « Nourriture ».</p>
+              )}
+            </div>
           )}
 
           {isFood && (
