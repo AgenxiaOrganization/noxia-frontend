@@ -232,7 +232,7 @@ export default function SuperAdminInstances() {
                             autoFocus
                             value={editingWhatsappValue}
                             onChange={(e) => setEditingWhatsappValue(e.target.value)}
-                            placeholder="+241074821635"
+                            placeholder="+24177124291"
                             className="w-36 rounded-lg px-2 py-1 text-white text-xs outline-none bg-dark-950/50 border border-dark-800/60 focus:border-primary-500"
                           />
                           <button
@@ -342,7 +342,7 @@ export default function SuperAdminInstances() {
                 <input
                   type="text"
                   value={whatsappBotNumber} onChange={(e) => setWhatsappBotNumber(e.target.value)}
-                  placeholder="+241074821635"
+                  placeholder="+24177124291"
                   className="w-full rounded-lg px-3 py-2 text-white text-sm outline-none bg-dark-950/50 border border-dark-800/60 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition"
                 />
               </div>

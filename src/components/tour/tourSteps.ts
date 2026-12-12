@@ -89,7 +89,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     section: 'Catalogue', route: '/products', target: { text: 'Catégories' },
     title: "D'abord, les catégories",
-    body: "Créez par exemple Boissons, Cuisine et Services, puis leurs sous-catégories (Bières, Plats, Accompagnements…). Le type choisi (Boisson, Nourriture ou Service) adapte le formulaire des articles.",
+    body: "Boissons et Nourriture sont déjà créées, avec leurs sous-catégories (Bière, Jus, Accompagnement, Dessert…) : renommez-les, supprimez-les ou ajoutez les vôtres. Le type choisi (Boisson, Nourriture ou Service) adapte le formulaire des articles.",
   },
   {
     section: 'Catalogue', route: '/products', target: { text: 'Ajouter un produit' },

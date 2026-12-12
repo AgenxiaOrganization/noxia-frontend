@@ -6,7 +6,7 @@ import {
   X, Save, AlertCircle, Check, PlusCircle, MinusCircle, QrCode, FolderTree
 } from 'lucide-react'
 import CategoryManagerModal from '@/components/products/CategoryManagerModal'
-import { getProducts, createProduct, updateProduct, deleteProduct as deleteProductApi, getCategories, createCategory, updateCategory, createCategoryCharacteristic, uploadProductPhoto } from '../../../lib/api/catalog'
+import { getProducts, createProduct, updateProduct, deleteProduct as deleteProductApi, getCategories, updateCategory, uploadProductPhoto } from '../../../lib/api/catalog'
 import { getSuppliers, createSupplier, Supplier } from '../../../lib/api/inventory'
 import type { DishOptionGroup, ProductKind } from '../../../lib/api/catalog'
 import { ensureArray, invalidateApiCache } from '@/lib/api'
@@ -67,41 +67,6 @@ export default function ProductsPage() {
     }
   })
 
-  const seedDefaultData = async () => {
-    try {
-      let cats = ensureArray<any>(await getCategories())
-      if (cats.length === 0) {
-        const catBoissons = await createCategory({ name: 'Boissons', type: 'boisson' })
-        const catNourriture = await createCategory({ name: 'Nourriture', type: 'nourriture' })
-        const catServices = await createCategory({ name: 'Services', type: 'service' })
-        cats = [catBoissons, catNourriture, catServices]
-      }
-
-      const catBoisson = cats.find((c: any) => c.type === 'boisson')
-      const catNourriture = cats.find((c: any) => c.type === 'nourriture')
-
-      if (catBoisson && (!catBoisson.characteristics || catBoisson.characteristics.length === 0)) {
-        await createCategoryCharacteristic(catBoisson.id, {
-          name: 'Bière',
-          attributes: { "alcool": "5%", "volume": "65cl" }
-        })
-        await createCategoryCharacteristic(catBoisson.id, {
-          name: 'Whisky',
-          attributes: { "origine": "Écosse", "âge": "12 ans" }
-        })
-      }
-
-      if (catNourriture && (!catNourriture.characteristics || catNourriture.characteristics.length === 0)) {
-        await createCategoryCharacteristic(catNourriture.id, {
-          name: 'Plat Chaud',
-          attributes: { "accompagnement": "Frites", "option": "Salade" }
-        })
-      }
-    } catch (err) {
-      console.error('Erreur lors de la création des catégories par défaut', err)
-    }
-  }
-
   const loadData = async (silent = false) => {
     try {
       if (!silent) setIsLoading(true)
@@ -118,21 +83,9 @@ export default function ProductsPage() {
         return []
       })
 
-      let apiCategories = ensureArray<any>(rawCats)
-      let apiSuppliers = ensureArray<Supplier>(rawSuppliers)
-      let apiProducts = ensureArray<any>(rawProds)
-
-      if (apiCategories.length === 0 && apiProducts.length === 0) {
-        await seedDefaultData()
-        const [freshCats, freshProds] = await Promise.all([
-          getCategories(),
-          getProducts()
-        ])
-        const freshSuppliers = await getSuppliers().catch(() => [])
-        apiCategories = ensureArray<any>(freshCats)
-        apiSuppliers = ensureArray<Supplier>(freshSuppliers)
-        apiProducts = ensureArray<any>(freshProds)
-      }
+      const apiCategories = ensureArray<any>(rawCats)
+      const apiSuppliers = ensureArray<Supplier>(rawSuppliers)
+      const apiProducts = ensureArray<any>(rawProds)
 
       setCategoriesData(apiCategories)
       setSuppliers(apiSuppliers)

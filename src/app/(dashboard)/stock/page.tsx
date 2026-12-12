@@ -5,7 +5,7 @@ import {
   Search,
   X, Check, AlertTriangle
 } from 'lucide-react'
-import { getProducts, createCategory, createCategoryCharacteristic, getCategories } from '../../../lib/api/catalog'
+import { getProducts, getCategories } from '../../../lib/api/catalog'
 import { getStockItems, getStockMovements, createStockMovement } from '../../../lib/api/inventory'
 import { ensureArray, invalidateApiCache } from '@/lib/api'
 import { useWebSockets } from '../../../lib/hooks/useWebSockets'
@@ -65,35 +65,6 @@ export default function StockPage() {
       let apiStockItems = ensureArray<any>(rawStockItems)
       let apiMovements = ensureArray<any>(rawMovements)
       let apiCategories = ensureArray<any>(rawCategories)
-
-      if (apiProducts.length === 0 && apiCategories.length === 0) {
-        const catBoissons = await createCategory({ name: 'Boissons', type: 'boisson' })
-        const createdCatNourriture = await createCategory({ name: 'Nourriture', type: 'nourriture' })
-        const catServices = await createCategory({ name: 'Services', type: 'service' })
-        apiCategories = [catBoissons, createdCatNourriture, catServices]
-
-        const catBoisson = apiCategories.find((c: any) => c.type === 'boisson')
-        const catNourriture = apiCategories.find((c: any) => c.type === 'nourriture')
-
-        // Créer des modèles de caractéristiques s'il n'y en a pas encore
-        if (catBoisson && (!catBoisson.characteristics || catBoisson.characteristics.length === 0)) {
-          await createCategoryCharacteristic(catBoisson.id, {
-            name: 'Bière',
-            attributes: { "alcool": "5%", "volume": "65cl" }
-          })
-          await createCategoryCharacteristic(catBoisson.id, {
-            name: 'Whisky',
-            attributes: { "origine": "Écosse", "âge": "12 ans" }
-          })
-        }
-
-        if (catNourriture && (!catNourriture.characteristics || catNourriture.characteristics.length === 0)) {
-          await createCategoryCharacteristic(catNourriture.id, {
-            name: 'Plat Chaud',
-            attributes: { "accompagnement": "Frites", "option": "Salade" }
-          })
-        }
-      }
 
       const stockItemsMap = new Map(apiStockItems.map((item: any) => [item.product, item]))
 
