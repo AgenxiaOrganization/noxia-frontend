@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { getMe } from '@/lib/api'
+import { hasMessageLimits, messagesLabel, messagesPerDay } from '@/components/landing/pricing-utils'
 import {
   getMySubscription, subscribeToPlan, getPlans, getFeatureRegistry,
   listMyTransactions, hideTransaction, downloadTransactionInvoicePdf, cancelSubscription,
@@ -186,6 +187,9 @@ function SubscriptionPageContent() {
   const featureCategoryOf = (label: string): string =>
     featureRegistry.find((f) => f.label === label)?.category ?? 'support'
 
+  const showMessageLimits = hasMessageLimits(plans)
+  const messagesToday = subscription?.messages_today
+
   return (
     <div className="p-4 space-y-4">
       {/* HEADER */}
@@ -234,6 +238,30 @@ function SubscriptionPageContent() {
                   {subscription?.status === 'expired' ? 'Expiré le' : subscription?.status === 'trialing' ? "Fin d'essai" : 'Prochain paiement'} :{' '}
                   {new Date(endDate).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}
                 </span>
+              </div>
+            )}
+            {subscription && messagesToday && messagesToday.limit > 0 && messagesLabel(subscription.plan) && (
+              <div className="mt-3 max-w-xs">
+                <div className="flex justify-between text-xs mb-1" style={{ color: '#94a3b8' }}>
+                  <span>Messages à l&apos;assistant aujourd&apos;hui</span>
+                  <span className="font-semibold text-white">{messagesToday.used} / {messagesToday.limit}</span>
+                </div>
+                <div
+                  className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(51, 65, 85, 0.8)' }}
+                  role="progressbar" aria-label="Messages utilisés aujourd'hui"
+                  aria-valuemin={0} aria-valuemax={messagesToday.limit} aria-valuenow={Math.min(messagesToday.used, messagesToday.limit)}
+                >
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.min((messagesToday.used / messagesToday.limit) * 100, 100)}%`,
+                      background: messagesToday.remaining === 0 ? '#ef4444' : '#6366f1',
+                    }}
+                  />
+                </div>
+                {messagesToday.remaining === 0 && (
+                  <p className="text-xs mt-1" style={{ color: '#f87171' }}>Limite atteinte : remise à zéro à minuit.</p>
+                )}
               </div>
             )}
           </div>
@@ -352,6 +380,12 @@ function SubscriptionPageContent() {
               </div>
 
               <ul className="space-y-1.5 mb-4 text-xs">
+                {showMessageLimits && messagesLabel(plan) && (
+                  <li className="flex items-center gap-2">
+                    <Check className="w-3 h-3" style={{ color: '#22c55e' }} />
+                    <span className="font-semibold text-white">{messagesLabel(plan)}</span>
+                  </li>
+                )}
                 {planFeatures.slice(0, 4).map((feature, i) => (
                   <li key={i} className="flex items-center gap-2">
                     <Check className="w-3 h-3" style={{ color: '#22c55e' }} />
@@ -425,6 +459,16 @@ function SubscriptionPageContent() {
                 </tr>
               </thead>
               <tbody>
+                {showMessageLimits && (
+                  <tr className="border-b" style={{ borderColor: '#334155' }}>
+                    <td className="px-4 py-2 text-xs" style={{ color: '#94a3b8' }}>
+                      Messages par jour à l&apos;assistant (WhatsApp, Telegram, tableau de bord)
+                    </td>
+                    {plans.map((plan) => (
+                      <td key={plan.code} className="px-4 py-2 text-center text-xs font-semibold text-white">{messagesPerDay(plan) ?? '—'}</td>
+                    ))}
+                  </tr>
+                )}
                 {featureCategories.map((category) => {
                   const features = allFeatureLabels.filter((label) => featureCategoryOf(label) === category.id)
                   if (features.length === 0) return null

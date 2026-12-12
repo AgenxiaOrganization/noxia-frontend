@@ -81,6 +81,9 @@ export interface InstancePlan {
    * numérique n'a pas de sens comme simple {key, included}. */
   max_employees: number
   max_cash_registers: number
+  /** Messages à l'assistant (WhatsApp, Telegram, tableau de bord) par jour et
+   * par établissement, vérifié à chaque message côté backend. 0 = illimité. */
+  max_messages_per_day: number
   /** Controle si une entreprise non certifiee (KYB, voir Company.is_certified
    * cote noxia-backend) peut souscrire/payer ce plan — verifie uniquement a
    * l'instant de la souscription, jamais retroactivement. */
@@ -110,6 +113,7 @@ export interface PlanPayload {
   features: PlanFeatureInput[]
   max_employees?: number
   max_cash_registers?: number
+  max_messages_per_day?: number
   certification_requirement?: 'none' | 'warning' | 'blocking'
 }
 

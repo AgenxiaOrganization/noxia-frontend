@@ -3,7 +3,7 @@
 import { useState, useEffect, useContext, FormEvent } from 'react'
 import {
   CreditCard, Plus, X, Trash2, Pencil, Star, Gift, Check, GripVertical,
-  Shield, Tag, Percent, ArrowUp, ArrowDown, Eye, EyeOff, Globe, Lock,
+  Shield, Tag, Percent, ArrowUp, ArrowDown, Eye, EyeOff, Globe, Lock, MessageCircle,
 } from 'lucide-react'
 import { ServerContext } from '../layout'
 import { getPlatformUser } from '@/lib/platformAuth'
@@ -12,8 +12,14 @@ import {
   listInstanceFeatureRegistry,
   type InstancePlan, type PlanPayload, type PlanFeatureInput, type FeatureRegistryEntry,
 } from '@/lib/api/plans'
+import { messagesLabel } from '@/components/landing/pricing-utils'
 import Loader from '@/components/ui/Loader'
 import { toast } from 'sonner'
+
+// Modules qui envoient des messages à l'IA : ils partagent la même limite
+// journalière (voir noxia-backend/subscriptions/messages.py). Le réglage
+// s'affiche sous le premier des deux qui est inclus dans le plan.
+const AI_MESSAGE_FEATURES = ['companies.whatsapp_telegram', 'core.assistant_chat']
 
 const emptyFeature = (): PlanFeatureInput => ({ label: '', included: true })
 
@@ -44,6 +50,10 @@ interface FormState {
   // illimite, voir subscriptions.models.Plan.max_employees/max_cash_registers.
   max_employees: string
   max_cash_registers: string
+  // Messages à l'assistant par jour : case « Illimité » explicite plutôt
+  // qu'un 0 à connaître, une erreur ici coûte cher (chaque message paie l'IA).
+  unlimited_messages: boolean
+  max_messages_per_day: string
   // Controle si une entreprise non certifiee (KYB) peut souscrire/payer ce
   // plan — voir subscriptions.models.Plan.certification_requirement.
   certification_requirement: 'none' | 'warning' | 'blocking'
@@ -61,6 +71,8 @@ function emptyForm(): FormState {
     freeFeatures: [emptyFeature()],
     max_employees: '0',
     max_cash_registers: '0',
+    unlimited_messages: true,
+    max_messages_per_day: '',
     certification_requirement: 'none',
   }
 }
@@ -96,6 +108,8 @@ function planToForm(plan: InstancePlan): FormState {
     freeFeatures: freeFeatures.length > 0 ? freeFeatures : [emptyFeature()],
     max_employees: String(plan.max_employees ?? 0),
     max_cash_registers: String(plan.max_cash_registers ?? 0),
+    unlimited_messages: !plan.max_messages_per_day,
+    max_messages_per_day: plan.max_messages_per_day ? String(plan.max_messages_per_day) : '',
     certification_requirement: plan.certification_requirement ?? 'none',
   }
 }
@@ -177,8 +191,18 @@ export default function SuperAdminPlans() {
     })
   }
 
+  const aiMessageFeature = AI_MESSAGE_FEATURES.find(
+    (key) => !form.excludedFeatureKeys.has(key) && featureRegistry.some((entry) => entry.key === key),
+  )
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    const messagesPerDay = form.unlimited_messages ? 0 : parseInt(form.max_messages_per_day, 10)
+    // Jamais de 0 envoyé par inadvertance : côté backend, 0 veut dire illimité.
+    if (!form.unlimited_messages && aiMessageFeature && !(messagesPerDay >= 1)) {
+      toast.error('Indiquez le nombre de messages par jour, ou cochez « Illimité ».')
+      return
+    }
     try {
       setIsSaving(true)
       const payload: PlanPayload = {
@@ -198,6 +222,7 @@ export default function SuperAdminPlans() {
         is_active: form.is_active,
         max_employees: parseInt(form.max_employees, 10) || 0,
         max_cash_registers: parseInt(form.max_cash_registers, 10) || 0,
+        max_messages_per_day: messagesPerDay || 0,
         certification_requirement: form.certification_requirement,
         // Modele deny-list : on n'envoie que les cles EXPLICITEMENT
         // decochees (included: false) — les cles absentes restent
@@ -392,6 +417,12 @@ export default function SuperAdminPlans() {
               </div>
 
               <ul className="space-y-1.5 mb-4 text-xs flex-1">
+                {messagesLabel(plan) && (
+                  <li className="flex items-center gap-2 font-semibold" style={{ color: plan.max_messages_per_day ? '#e2e8f0' : '#fbbf24' }}>
+                    <MessageCircle className="w-3 h-3 shrink-0" />
+                    {messagesLabel(plan)}
+                  </li>
+                )}
                 {planFeatures.slice(0, 5).map((feat, i) => (
                   <li key={i} className="flex items-center gap-2">
                     <Check className="w-3 h-3 shrink-0" style={{ color: feat.included ? '#22c55e' : '#475569' }} />
@@ -673,7 +704,8 @@ export default function SuperAdminPlans() {
                     featureRegistry.map((entry) => {
                       const included = !form.excludedFeatureKeys.has(entry.key)
                       return (
-                        <label key={entry.key} className="flex items-start gap-2.5 px-2 py-1.5 rounded-lg cursor-pointer hover:bg-white/5 transition">
+                        <div key={entry.key}>
+                        <label className="flex items-start gap-2.5 px-2 py-1.5 rounded-lg cursor-pointer hover:bg-white/5 transition">
                           <input
                             type="checkbox" checked={included}
                             onChange={() => toggleRegistryFeature(entry.key)}
@@ -684,6 +716,34 @@ export default function SuperAdminPlans() {
                             <p className="text-xs" style={{ color: '#64748b' }}>{entry.description}</p>
                           </div>
                         </label>
+                        {entry.key === aiMessageFeature && (
+                          <div className="ml-8 mr-2 mb-2 p-3 rounded-lg border border-primary-500/30 bg-primary-500/5 space-y-2">
+                            <p className="text-xs font-semibold text-white">Messages par jour</p>
+                            <div className="flex flex-wrap items-center gap-3">
+                              <input
+                                type="number" min="1" step="1" aria-label="Nombre de messages par jour"
+                                value={form.unlimited_messages ? '' : form.max_messages_per_day}
+                                disabled={form.unlimited_messages}
+                                placeholder={form.unlimited_messages ? 'Illimité' : 'Ex : 50'}
+                                onChange={(e) => setForm((f) => ({ ...f, max_messages_per_day: e.target.value }))}
+                                className="w-28 rounded-lg px-3 py-1.5 text-white text-sm outline-none bg-dark-950/50 border border-dark-800/60 focus:border-primary-500 transition disabled:opacity-50"
+                              />
+                              <label className="flex items-center gap-2 text-sm cursor-pointer text-white">
+                                <input
+                                  type="checkbox" checked={form.unlimited_messages}
+                                  onChange={(e) => setForm((f) => ({ ...f, unlimited_messages: e.target.checked }))}
+                                  className="rounded"
+                                />
+                                Illimité
+                              </label>
+                            </div>
+                            <p className="text-xs" style={{ color: '#64748b' }}>
+                              Total par établissement, tous employés confondus : WhatsApp, Telegram et assistant du
+                              tableau de bord. Remis à zéro chaque jour à minuit.
+                            </p>
+                          </div>
+                        )}
+                        </div>
                       )
                     })
                   )}

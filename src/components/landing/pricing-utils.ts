@@ -29,6 +29,29 @@ export function resolveDisplayFeatures(plan: Plan, registry: FeatureRegistryEntr
   return [...registryResolved, ...freeFeatures]
 }
 
+// Modules qui envoient des messages à l'IA : ils partagent la limite journalière du plan.
+const AI_MESSAGE_FEATURES = ['companies.whatsapp_telegram', 'core.assistant_chat']
+
+/** Au moins un plan a une limite réglée : sinon rien n'est affiché (ne pas promettre
+ * « illimité » tant que le super-admin n'a rien décidé). */
+export function hasMessageLimits(plans: Plan[]): boolean {
+  return plans.some((p) => p.max_messages_per_day > 0)
+}
+
+/** « 50 », « Illimité », ou null si le plan n'a ni WhatsApp/Telegram ni assistant. */
+export function messagesPerDay(plan: Plan): string | null {
+  if (!AI_MESSAGE_FEATURES.some((key) => planHasFeature(plan, key, ''))) return null
+  return plan.max_messages_per_day > 0 ? formatPrice(plan.max_messages_per_day) : 'Illimité'
+}
+
+/** Ligne d'une carte de plan : « 50 messages par jour à l'assistant ». */
+export function messagesLabel(plan: Plan): string | null {
+  const value = messagesPerDay(plan)
+  if (value === null) return null
+  if (value === 'Illimité') return "Messages illimités à l'assistant"
+  return `${value} message${plan.max_messages_per_day > 1 ? 's' : ''} par jour à l'assistant`
+}
+
 /** Données d'une carte de plan, sérialisables (passées au composant client). */
 export type PlanCard = {
   code: string
@@ -50,8 +73,10 @@ export type PlanCard = {
 }
 
 export function toPlanCards(plans: Plan[], registry: FeatureRegistryEntry[]): PlanCard[] {
+  const showMessages = hasMessageLimits(plans)
   return plans.map((plan) => {
     const features = resolveDisplayFeatures(plan, registry)
+    const messages = showMessages ? messagesLabel(plan) : null
     return {
       code: plan.code,
       name: plan.name,
@@ -67,7 +92,8 @@ export function toPlanCards(plans: Plan[], registry: FeatureRegistryEntry[]): Pl
       yearlyDiscountPercent: plan.yearly_discount_percent,
       originalPrice: plan.original_price ? parseFloat(plan.original_price) : null,
       hasActiveDiscount: plan.has_active_discount,
-      included: features.filter((f) => f.included).map((f) => f.label),
+      // En tête de liste : visible sans déplier la carte.
+      included: [...(messages ? [messages] : []), ...features.filter((f) => f.included).map((f) => f.label)],
       excluded: features.filter((f) => !f.included).map((f) => f.label),
     }
   })
@@ -114,11 +140,16 @@ export function toComparison(plans: Plan[], registry: FeatureRegistryEntry[]): C
         label: r.label, values: plans.map((p) => planHasFeature(p, r.key, r.label)),
       })),
     })).filter((c) => c.rows.length > 0),
-    limits: hasLimits
-      ? [
-          { label: "Nombre d'employés", values: plans.map((p) => unlimited(p.max_employees)) },
-          { label: 'Nombre de caisses', values: plans.map((p) => unlimited(p.max_cash_registers)) },
-        ]
-      : [],
+    limits: [
+      ...(hasMessageLimits(plans)
+        ? [{ label: "Messages par jour à l'assistant (WhatsApp, Telegram, tableau de bord)", values: plans.map((p) => messagesPerDay(p) ?? '—') }]
+        : []),
+      ...(hasLimits
+        ? [
+            { label: "Nombre d'employés", values: plans.map((p) => unlimited(p.max_employees)) },
+            { label: 'Nombre de caisses', values: plans.map((p) => unlimited(p.max_cash_registers)) },
+          ]
+        : []),
+    ],
   }
 }

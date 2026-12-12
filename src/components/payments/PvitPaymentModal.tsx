@@ -1,15 +1,15 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { X, Loader2, CheckCircle2, XCircle, ArrowLeft, ExternalLink } from 'lucide-react'
+import { X, Loader2, CheckCircle2, XCircle, ArrowLeft, ExternalLink, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   initiatePvitPayment, getPvitTransactionStatus,
-  type Plan, type PvitMethod, type PvitTransaction, type BillingPeriod,
+  type Plan, type PvitMethod, type PvitTransaction, type PvitConflict, type BillingPeriod,
 } from '@/lib/api/subscription'
 import { PaymentMethodLogo } from './PaymentMethodLogo'
 import { useWebSockets } from '@/lib/hooks/useWebSockets'
-import { invalidateApiCache } from '@/lib/api'
+import { ApiError, invalidateApiCache } from '@/lib/api'
 
 /**
  * Modal de paiement MyPVit — composant autonome et reutilisable : ne
@@ -33,7 +33,7 @@ const POLL_TIMEOUT_MS = 3 * 60 * 1000 // 3 minutes — au-dela, statut incertain
 // realite quasi instantane.
 const FINALIZING_MIN_DISPLAY_MS = 1500
 
-type Step = 'select-method' | 'enter-number' | 'processing' | 'redirecting' | 'success' | 'finalizing' | 'failed' | 'timeout'
+type Step = 'select-method' | 'enter-number' | 'processing' | 'confirm-not-debited' | 'redirecting' | 'success' | 'finalizing' | 'failed' | 'timeout'
 
 const methodOptions: { value: PvitMethod; label: string; hint: string; disabled?: boolean }[] = [
   { value: 'AIRTEL_MONEY', label: 'Airtel Money', hint: 'Paiement mobile' },
@@ -63,6 +63,11 @@ export default function PvitPaymentModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [transaction, setTransaction] = useState<PvitTransaction | null>(null)
   const [failureReason, setFailureReason] = useState('')
+  // Paiement précédent resté sans réponse : le client doit vérifier avant de repayer.
+  const [unresolved, setUnresolved] = useState<PvitConflict | null>(null)
+  // Garde synchrone : deux clics dans la même image passent avant que React
+  // ne désactive le bouton. Le serveur refuse de toute façon la deuxième demande.
+  const submitting = useRef(false)
   const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null)
   const pollDeadline = useRef<number>(0)
   const finalizingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -138,20 +143,7 @@ export default function PvitPaymentModal({
       if (pollingRef.current !== reference) return
       setTransaction(current)
       if (current.status === 'success') {
-        stopPolling()
-        // Abonnement, plan et historique ont change : pas de donnees en cache.
-        invalidateApiCache('/subscriptions')
-        setStep('success')
-        toast.success(`Paiement confirmé : plan ${current.plan_name} activé.`)
-        // Le paiement est deja acquis a cet instant (confirme par MyPVit/le
-        // backend) — le delai restant n'est que la preparation de l'espace
-        // cote appelant (rechargement de l'abonnement, parfois une
-        // navigation complete). On le dit explicitement pour que l'attente
-        // ne soit jamais confondue avec un paiement resté en suspens.
-        finalizingTimer.current = setTimeout(() => {
-          setStep('finalizing')
-          onSuccess()
-        }, FINALIZING_MIN_DISPLAY_MS)
+        finishPaid(current.plan_name)
       } else if (current.status === 'failed') {
         stopPolling()
         setFailureReason(current.failure_reason)
@@ -183,11 +175,56 @@ export default function PvitPaymentModal({
     }
   }
 
-  const submitPayment = async (selectedMethod: PvitMethod, number: string) => {
+  const finishPaid = (planName: string) => {
+    stopPolling()
+    // Abonnement, plan et historique ont change : pas de donnees en cache.
+    invalidateApiCache('/subscriptions')
+    setStep('success')
+    toast.success(`Paiement confirmé : plan ${planName} activé.`)
+    // Le paiement est deja acquis a cet instant (confirme par MyPVit/le
+    // backend) — le delai restant n'est que la preparation de l'espace
+    // cote appelant (rechargement de l'abonnement, parfois une
+    // navigation complete). On le dit explicitement pour que l'attente
+    // ne soit jamais confondue avec un paiement resté en suspens.
+    finalizingTimer.current = setTimeout(() => {
+      setStep('finalizing')
+      onSuccess()
+    }, FINALIZING_MIN_DISPLAY_MS)
+  }
+
+  /** Le serveur a refusé une deuxième demande : on reprend celle qui existe. */
+  const resumeExisting = (conflict: PvitConflict, selectedMethod: PvitMethod): boolean => {
+    const existing = conflict.transaction
+    if (conflict.code === 'previous_unresolved') {
+      setUnresolved(conflict)
+      setStep('confirm-not-debited')
+      return true
+    }
+    if (!existing) return false
+    setTransaction(existing)
+    if (conflict.code === 'already_paid') {
+      finishPaid(existing.plan_name)
+      return true
+    }
+    toast.info(conflict.detail)
+    if (existing.redirect_url && selectedMethod === 'VISA_MASTERCARD'
+      && existing.plan_name === plan.name && existing.billing_period === billingPeriod) {
+      // Même formulaire bancaire, donc même transaction : jamais un deuxième paiement.
+      setStep('redirecting')
+      window.location.href = existing.redirect_url
+      return true
+    }
+    startPolling(existing.merchant_reference)
+    return true
+  }
+
+  const submitPayment = async (selectedMethod: PvitMethod, number: string, confirmNotDebited = false) => {
+    if (submitting.current) return
+    submitting.current = true
     setIsSubmitting(true)
     setStep('processing')
     try {
-      const created = await initiatePvitPayment(plan.code, selectedMethod, number, billingPeriod)
+      const created = await initiatePvitPayment(plan.code, selectedMethod, number, billingPeriod, confirmNotDebited)
       setTransaction(created)
       if (created.detail) {
         // 202 : transmission incertaine — la demande a peut-être atteint le téléphone.
@@ -204,9 +241,14 @@ export default function PvitPaymentModal({
       startPolling(created.merchant_reference)
     } catch (err) {
       console.error(err)
-      toast.error(err instanceof Error ? err.message : "Erreur lors de l'initiation du paiement.")
+      if (err instanceof ApiError && err.statusCode === 409 && resumeExisting(err.data as PvitConflict, selectedMethod)) return
+      toast.error(err instanceof ApiError || !(err instanceof TypeError)
+        ? (err instanceof Error ? err.message : "Erreur lors de l'initiation du paiement.")
+        // Réseau coupé : on ignore si la demande est partie. Le serveur, lui, le saura.
+        : 'Connexion interrompue : votre demande est peut-être déjà partie. Réessayez sans crainte, vous ne serez pas débité deux fois.')
       setStep(selectedMethod === 'VISA_MASTERCARD' ? 'select-method' : 'enter-number')
     } finally {
+      submitting.current = false
       setIsSubmitting(false)
     }
   }
@@ -221,6 +263,7 @@ export default function PvitPaymentModal({
     stopPolling()
     setTransaction(null)
     setFailureReason('')
+    setUnresolved(null)
     setStep('select-method')
     setMethod(null)
   }
@@ -341,6 +384,36 @@ export default function PvitPaymentModal({
           </div>
         )}
 
+        {step === 'confirm-not-debited' && unresolved && method && (
+          <div className="flex flex-col items-center text-center py-6 gap-3">
+            <AlertTriangle className="w-12 h-12" style={{ color: '#f59e0b' }} />
+            <p className="text-base font-semibold text-white">Avez-vous déjà été débité ?</p>
+            <p className="text-sm max-w-sm" style={{ color: '#cbd5e1' }}>{unresolved.detail}</p>
+            {unresolved.transaction && (
+              <p className="text-xs" style={{ color: '#94a3b8' }}>
+                Référence à communiquer au support : <span className="font-mono text-white">{unresolved.transaction.merchant_reference}</span>
+              </p>
+            )}
+            <div className="flex flex-col w-full gap-2 mt-3">
+              <button
+                onClick={onClose}
+                className="w-full py-3 rounded-xl text-sm font-semibold text-white"
+                style={{ background: '#4f46e5' }}
+              >
+                J&apos;ai été débité, ou je ne suis pas sûr : j&apos;attends
+              </button>
+              <button
+                onClick={() => submitPayment(method, phoneNumber.trim(), true)}
+                disabled={isSubmitting}
+                className="w-full py-3 rounded-xl text-sm font-medium"
+                style={{ border: '1px solid #334155', color: '#cbd5e1' }}
+              >
+                J&apos;ai vérifié, je n&apos;ai pas été débité : payer
+              </button>
+            </div>
+          </div>
+        )}
+
         {step === 'redirecting' && (
           <div className="flex flex-col items-center text-center py-8 gap-3">
             <ExternalLink className="w-10 h-10" style={{ color: '#818cf8' }} />
@@ -379,7 +452,7 @@ export default function PvitPaymentModal({
             <p className="text-xs max-w-xs" style={{ color: '#94a3b8' }}>
               {step === 'failed'
                 ? failureReason || 'La transaction a été refusée ou annulée.'
-                : "Nous n'avons pas reçu de confirmation à temps. Vérifiez votre abonnement dans quelques minutes avant de réessayer."}
+                : "Nous n'avons pas reçu de confirmation à temps. Si vous avez validé sur votre téléphone, votre abonnement s'activera tout seul : ne payez pas une deuxième fois."}
             </p>
             <div className="flex gap-2 mt-2">
               <button

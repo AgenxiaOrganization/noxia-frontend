@@ -40,6 +40,8 @@ export interface Plan {
   features: PlanFeature[]
   max_employees: number
   max_cash_registers: number
+  /** Messages à l'assistant par jour et par établissement, tous canaux. 0 = illimité. */
+  max_messages_per_day: number
   /** Controle si une entreprise non certifiee (KYB) peut souscrire/payer ce
    * plan — voir Company.is_certified. Verifie uniquement a l'instant de la
    * souscription/du paiement, jamais retroactivement. */
@@ -58,6 +60,16 @@ export interface Subscription {
    * backend) — ne redevient jamais false, sert a interdire un retour a
    * l'essai apres une annulation ou une expiration. */
   has_trialed: boolean
+  /** Messages à l'assistant envoyés aujourd'hui par l'établissement (limit 0 = illimité). */
+  messages_today?: { used: number; limit: number; remaining: number | null }
+}
+
+/** Corps d'un 409 sur l'initiation : le serveur refuse une deuxième demande qui
+ * risquerait un double débit. `transaction` permet de reprendre le suivi. */
+export interface PvitConflict {
+  detail: string
+  code: 'in_progress' | 'already_paid' | 'previous_unresolved'
+  transaction: PvitTransaction | null
 }
 
 export type PvitMethod = 'AIRTEL_MONEY' | 'MOOV_MONEY' | 'VISA_MASTERCARD'
@@ -121,11 +133,12 @@ export function createSubscriptionApi(client: ApiClient) {
      * faut ensuite sonder getPvitTransactionStatus jusqu'a success/failed. */
     initiatePvitPayment: (
       planCode: Plan['code'], method: PvitMethod, customerAccountNumber = '',
-      billingPeriod: BillingPeriod = 'monthly',
+      billingPeriod: BillingPeriod = 'monthly', confirmNotDebited = false,
     ) =>
       client.post<PvitTransaction>('/subscriptions/mypvit/initiate/', {
         plan_code: planCode, method, customer_account_number: customerAccountNumber,
         billing_period: billingPeriod,
+        ...(confirmNotDebited ? { confirm_not_debited: true } : {}),
       }),
 
     /** GET /subscriptions/mypvit/transactions/{reference}/ — statut courant

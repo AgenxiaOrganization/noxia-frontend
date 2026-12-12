@@ -1,4 +1,4 @@
-import { get, post, put, patch, del } from '../api'
+import { ApiError, get, post, put, patch, del } from '../api'
 import type { ApiClient } from '../superAdminClient'
 import { getAuthHeaders } from '../auth'
 
@@ -82,6 +82,22 @@ export interface PreOrder {
   updated_at: string
 }
 
+/** Échec dont on ignore s'il a eu lieu avant ou après l'enregistrement : réseau
+ * coupé ou erreur serveur. Un refus (4xx) est certain, inutile de réessayer. */
+export function isUncertain(err: unknown): boolean {
+  return err instanceof ApiError ? err.statusCode >= 500 : err instanceof TypeError
+}
+
+/** Identifiant unique d'un encaissement (randomUUID exige HTTPS ou localhost). */
+export function newReference(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
 /**
  * Voir `catalog.ts` : meme principe d'injection de client, pour que
  * `super-admin` reutilise cette logique sans la dupliquer.
@@ -105,6 +121,18 @@ export function createSalesApi(client: ApiClient) {
       return Array.isArray(res) ? res : res.results ?? []
     },
     createSale: (data: Partial<Sale>) => client.post<Sale>('/sales/', data as any),
+    /** Encaissement qui résiste à une coupure : `client_reference` (généré une fois par
+     * la caisse) est renvoyé tel quel à chaque essai, le serveur ne crée qu'une vente. */
+    createSaleOnce: async (data: Partial<Sale> & { client_reference: string }): Promise<Sale> => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await client.post<Sale>('/sales/', data as any)
+        } catch (err) {
+          if (!isUncertain(err) || attempt >= 2) throw err
+          await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)))
+        }
+      }
+    },
     updateSale: (id: number, data: Partial<Sale>) => client.put<Sale>(`/sales/${id}/`, data as any),
     deleteSale: (id: number) => client.del<void>(`/sales/${id}/`),
 
@@ -122,7 +150,7 @@ const defaultSalesApi = createSalesApi({ get, post, put, patch, del })
 
 export const {
   getCashRegisters, createCashRegister, updateCashRegister, deleteCashRegister,
-  getSales, createSale, updateSale, deleteSale,
+  getSales, createSale, createSaleOnce, updateSale, deleteSale,
   getPreOrders, processPreOrder, cancelPreOrder,
 } = defaultSalesApi
 

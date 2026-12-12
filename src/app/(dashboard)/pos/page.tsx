@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { User, Wallet } from 'lucide-react'
 import { getProducts, getCategories } from '../../../lib/api/catalog'
-import { createSale, getCashRegisters, createCashRegister, CashRegister, getSales, Sale } from '../../../lib/api/sales'
+import { createSaleOnce, isUncertain, newReference, getCashRegisters, createCashRegister, CashRegister, getSales, Sale } from '../../../lib/api/sales'
 import { invalidateApiCache } from '../../../lib/api'
 import { useWebSockets } from '../../../lib/hooks/useWebSockets'
 import { getUser, getMembership } from '../../../lib/auth'
@@ -209,13 +209,22 @@ export default function POSPage() {
     if (delta < 0 || fitsStock(nextCart, target.productId)) setCart(nextCart)
   }
 
-  const clearCart = () => setCart([])
+  const clearCart = () => {
+    uncertainCheckout.current = null // panier abandonné : la prochaine vente en est une autre
+    setCart([])
+  }
 
   // --- Calculs ---
   const totalItems = cart.reduce((acc, item) => acc + item.qty, 0)
   const total = cart.reduce((acc, item) => acc + linePrice(item) * item.qty, 0)
 
   // --- Encaissement ---
+  // Encaissement dont l'issue est inconnue (réseau coupé) : si le caissier
+  // réessaie avec le même panier, le même identifiant repart et le serveur
+  // reconnaît la vente. Jamais posé pendant une vente en cours : deux clients
+  // qui achètent la même chose à la suite restent bien deux ventes.
+  const uncertainCheckout = useRef<{ reference: string; cart: string } | null>(null)
+
   const handleCheckout = async (paymentMethod: string) => {
     if (cart.length === 0) return
 
@@ -229,6 +238,11 @@ export default function POSPage() {
     }
 
     const backupCart = [...cart]
+    const cartSignature = JSON.stringify(backupCart.map(item => [cartKey(item), item.qty]).sort())
+    const clientReference = uncertainCheckout.current?.cart === cartSignature
+      ? uncertainCheckout.current.reference
+      : newReference()
+    uncertainCheckout.current = null
     const currentTotal = total
 
     // Fermer le modal et vider le panier immédiatement pour une réactivité instantanée
@@ -270,10 +284,11 @@ export default function POSPage() {
 
     // Envoi de la transaction en tâche de fond
     const targetCaisseId = selectedCashRegisterId || (cashRegisters.length > 0 ? cashRegisters[0].id : 1)
-    createSale({
+    createSaleOnce({
       cash_register: targetCaisseId,
       payment_method: mappedMethod,
-      items: items as any
+      items: items as any,
+      client_reference: clientReference,
     })
       .then(async (newSale) => {
         toast.success(`✅ Vente enregistrée : ${currentTotal.toLocaleString()} FCFA (${paymentMethod})`)
@@ -293,7 +308,10 @@ export default function POSPage() {
       .catch((err) => {
         console.error("Erreur lors de l'encaissement:", err)
         // Le serveur précise la cause (ex. « Stock insuffisant pour Frites. ») : on l'affiche.
-        toast.error(`❌ Échec de l'enregistrement de la vente.${err instanceof Error && err.message ? ` ${err.message}` : ''}`)
+        if (isUncertain(err)) uncertainCheckout.current = { reference: clientReference, cart: cartSignature }
+        toast.error(isUncertain(err)
+          ? '⚠️ Connexion interrompue : la vente est peut-être déjà enregistrée. Encaissez de nouveau sans modifier le panier, elle ne sera pas comptée deux fois.'
+          : `❌ Échec de l'enregistrement de la vente.${err instanceof Error && err.message ? ` ${err.message}` : ''}`)
         // Restaurer le panier et les stocks en cas d'erreur
         setCart(backupCart)
         loadData()
