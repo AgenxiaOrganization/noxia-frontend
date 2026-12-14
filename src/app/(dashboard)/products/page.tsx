@@ -1,5 +1,6 @@
 'use client'
 
+import { tracksStock } from '@/lib/stock'
 import { useState, useEffect } from 'react'
 import {
   Plus, Search, Trash2, Package, Coffee, Utensils, Sparkles,
@@ -103,7 +104,7 @@ export default function ProductsPage() {
             pricePerUnit: parseFloat(p.price),
             cratePrice: p.crate_price !== null && p.crate_price !== undefined ? p.crate_price : '',
             unitsPerPackage: isCasier ? p.packagings[0].units_per_package : 1,
-            stock: p.stock !== undefined ? p.stock : 0,
+            stock: parseFloat(p.stock) || 0,
             unit: p.unit,
             supplierId: p.supplier || null,
             minStock: p.min_stock !== undefined ? p.min_stock : 10,
@@ -225,7 +226,7 @@ export default function ProductsPage() {
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-white">Produits</h1>
           <p className="text-xs sm:text-sm" style={{ color: '#94a3b8' }}>
-            {products.length} produits • {products.filter(p => p.stock <= (p.minStock ?? 10) && p.stock >= 0).length} alertes stock
+            {products.length} produits • {products.filter(p => tracksStock(p) && p.stock <= (p.minStock ?? 10)).length} alertes stock
           </p>
         </div>
         <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-2">

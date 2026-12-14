@@ -1,5 +1,6 @@
 'use client'
 
+import { tracksStock } from '@/lib/stock'
 import { useContext, useEffect, useState } from 'react'
 import { Globe, Building2 } from 'lucide-react'
 import { ServerContext } from '../layout'
@@ -21,7 +22,7 @@ function mapStockRow(p: CatalogProduct, stockItemsMap: Map<number, StockItem>): 
     name: p.name,
     category: p.category_name || 'boisson',
     subCategory: isCasier ? 'casier' : 'unite',
-    stock: stockItem ? parseFloat(stockItem.quantity_on_hand as string) : (p.stock ?? 0),
+    stock: stockItem ? parseFloat(stockItem.quantity_on_hand as string) : Number(p.stock ?? 0),
     minStock: stockItem ? parseFloat(stockItem.alert_threshold as string) : (p.min_stock ?? 10),
     maxStock: stockItem ? parseFloat(stockItem.alert_threshold as string) * 5 : 100,
     unit: p.unit || 'unité',
@@ -79,9 +80,9 @@ export default function SuperAdminStock() {
 
   useEffect(loadData, [selectedServer.id, selectedCompany, isGlobalMode])
 
-  const totalStockValue = rows.filter(r => r.stock >= 0).reduce((acc, r) => acc + r.stock * r.cost, 0)
-  const lowStockCount = rows.filter(r => r.stock >= 0 && r.stock <= r.minStock).length
-  const outOfStockCount = rows.filter(r => r.stock === 0).length
+  const totalStockValue = rows.filter(r => tracksStock(r) && r.stock > 0).reduce((acc, r) => acc + r.stock * r.cost, 0)
+  const lowStockCount = rows.filter(r => tracksStock(r) && r.stock <= r.minStock).length
+  const outOfStockCount = rows.filter(r => tracksStock(r) && r.stock <= 0).length
 
   const openAdjustmentModal = (row: StockRow, type: 'add' | 'remove') => {
     setAdjustmentTarget({ row, type })
@@ -154,7 +155,7 @@ export default function SuperAdminStock() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3 rounded-xl border" style={{ background: '#1e293b', borderColor: '#334155' }}>
           <p className="text-xs" style={{ color: '#94a3b8' }}>Produits en stock</p>
-          <p className="text-xl font-bold text-white">{rows.filter(r => r.stock >= 0).length}</p>
+          <p className="text-xl font-bold text-white">{rows.filter(r => tracksStock(r)).length}</p>
         </div>
         <div className="p-3 rounded-xl border" style={{ background: '#1e293b', borderColor: '#334155' }}>
           <p className="text-xs" style={{ color: '#94a3b8' }}>Valeur du stock</p>

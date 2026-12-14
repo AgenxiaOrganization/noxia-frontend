@@ -69,6 +69,9 @@ export interface Product {
   volume_cl: number | null
   attributes: Record<string, any>
   photo?: string | null
+  /** false = service ou plat composé, sans stock propre. */
+  tracks_stock?: boolean
+  /** Peut être négatif : voir `tracksStock` (lib/stock). */
   stock?: number
   min_stock?: number
   initial_stock?: number

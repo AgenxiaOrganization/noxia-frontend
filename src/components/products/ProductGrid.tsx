@@ -1,5 +1,6 @@
 'use client'
 
+import { tracksStock } from '@/lib/stock'
 import { Edit, Layers, Trash2 } from 'lucide-react'
 import type { ProductCardData } from './types'
 
@@ -33,9 +34,9 @@ export default function ProductGrid<T extends ProductCardData>({
     <div data-tour="products-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       {products.map((product) => {
         const isServiceUnit = product.unit === 'service' || product.category?.toLowerCase().includes('service')
-        const isInfinite = product.stock < 0 || isServiceUnit
-        const isLowStock = !isInfinite && product.stock >= 0 && product.stock <= (product.minStock ?? 10)
-        const isOutOfStock = !isInfinite && product.stock === 0
+        const isInfinite = !tracksStock(product) || isServiceUnit
+        const isLowStock = !isInfinite && product.stock <= (product.minStock ?? 10)
+        const isOutOfStock = !isInfinite && product.stock <= 0
 
         return (
           <div

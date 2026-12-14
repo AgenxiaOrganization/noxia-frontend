@@ -1,9 +1,10 @@
 'use client'
 
+import { tracksStock } from '@/lib/stock'
 import { useState, useEffect, useRef } from 'react'
 import { User, Wallet } from 'lucide-react'
 import { getProducts, getCategories } from '../../../lib/api/catalog'
-import { createSaleOnce, isUncertain, newReference, getCashRegisters, createCashRegister, CashRegister, getSales, Sale } from '../../../lib/api/sales'
+import { createSaleOnce, isUncertain, newReference, getCashRegisters, createCashRegister, CashRegister, getSales, Sale, modifySale, cancelSale, canCorrectSales } from '../../../lib/api/sales'
 import { invalidateApiCache } from '../../../lib/api'
 import { useWebSockets } from '../../../lib/hooks/useWebSockets'
 import { getUser, getMembership } from '../../../lib/auth'
@@ -16,8 +17,15 @@ import ProductGrid from '../../../components/pos/ProductGrid'
 import FormulaChooser from '../../../components/pos/FormulaChooser'
 import CartSidebar from '../../../components/pos/CartSidebar'
 import PaymentModal from '../../../components/pos/PaymentModal'
-import DailySalesList from '../../../components/pos/DailySalesList'
+import DailySalesList, { localDay } from '../../../components/pos/DailySalesList'
 import ReceiptModal from '../../../components/pos/ReceiptModal'
+import SaleCorrectionModal from '../../../components/pos/SaleCorrectionModal'
+
+/** De minuit à minuit, heure locale. `null` = aujourd'hui, sans borne de fin. */
+function dayRange(day: string | null): { from: Date; to?: Date } {
+  if (!day) return { from: new Date(new Date().setHours(0, 0, 0, 0)) }
+  return { from: new Date(`${day}T00:00:00`), to: new Date(`${day}T23:59:59.999`) }
+}
 
 export default function POSPage() {
   const user = getUser()
@@ -28,6 +36,11 @@ export default function POSPage() {
   const [dailySales, setDailySales] = useState<Sale[]>([])
   const [isLoadingSales, setIsLoadingSales] = useState(false)
   const [selectedReceiptSale, setSelectedReceiptSale] = useState<Sale | null>(null)
+  const [correctedSale, setCorrectedSale] = useState<Sale | null>(null)
+  const canCorrect = canCorrectSales(membership?.role)
+  // Jour affiché dans la liste des encaissements ; null = aujourd'hui (suit le passage de minuit).
+  const [salesDay, setSalesDay] = useState<string | null>(null)
+  const salesDayRef = useRef<string | null>(null) // lu par loadData, aussi appelé par les WebSockets
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
@@ -53,8 +66,8 @@ export default function POSPage() {
         getProducts(),
         getCashRegisters(),
         getCategories(),
-        // Seulement les ventes du jour (heure locale) : la caisse n'affiche que celles-là.
-        getSales({ from: new Date(new Date().setHours(0, 0, 0, 0)) })
+        // Seulement les ventes du jour affiché (heure locale).
+        getSales({ ...dayRange(salesDayRef.current), includeCancelled: true })
       ])
       
       setDailySales(apiSales || [])
@@ -62,17 +75,13 @@ export default function POSPage() {
       
       if (apiProducts && apiProducts.length > 0) {
         setProducts(apiProducts.map((p: any) => {
-          let stock = -1;
-          if (p.unit !== 'service' && p.stock !== undefined && p.stock !== -1) {
-            stock = parseFloat(p.stock);
-          }
-
           return {
             id: p.id,
             name: p.name,
             category: p.category_name?.toLowerCase() || 'boisson',
             price: parseFloat(p.price),
-            stock: stock,
+            tracksStock: tracksStock(p),
+            stock: parseFloat(p.stock) || 0,
             unit: p.unit,
             photo: p.photo ?? null,
             formulas: (p.formulas || [])
@@ -123,6 +132,13 @@ export default function POSPage() {
     loadData()
   }, [])
 
+  const changeDay = (day: string) => {
+    const value = day === localDay(new Date()) ? null : day
+    salesDayRef.current = value
+    setSalesDay(value)
+    loadData()
+  }
+
   useWebSockets('/ws/prices/', (data) => {
     console.log("Mise à jour des prix reçue :", data)
     loadData() // Rafraîchir les produits
@@ -165,7 +181,7 @@ export default function POSPage() {
   // Le stock est vérifié sur toutes les lignes du même produit (unité + formules).
   const fitsStock = (nextCart: CartItem[], productId: number) => {
     const product = getProduct(productId)
-    if (!product || product.unit === 'service' || product.stock < 0) return true
+    if (!product || !product.tracksStock) return true
     const used = nextCart.filter(i => i.productId === productId).reduce((acc, i) => acc + unitsOf(i), 0)
     if (used > product.stock) {
       alert(`Stock insuffisant ! Il reste ${product.stock} ${product.unit}(s).`)
@@ -252,7 +268,7 @@ export default function POSPage() {
     // Mettre à jour le stock localement de manière optimiste
     const updatedProducts = products.map(p => {
       const sold = backupCart.filter(item => item.productId === p.id).reduce((acc, item) => acc + unitsOf(item), 0)
-      if (sold > 0 && p.stock >= 0 && p.stock !== 999) {
+      if (sold > 0 && p.tracksStock) {
         return { ...p, stock: Math.max(0, p.stock - sold) }
       }
       return p
@@ -394,8 +410,25 @@ export default function POSPage() {
           isLoading={isLoadingSales}
           onRefresh={loadData}
           onViewReceipt={(sale) => setSelectedReceiptSale(sale)}
+          onCorrect={canCorrect ? setCorrectedSale : undefined}
+          day={salesDay ?? undefined}
+          onDayChange={canCorrect ? changeDay : undefined}
         />
       )}
+
+      <SaleCorrectionModal
+        sale={correctedSale}
+        products={products}
+        modifySale={modifySale}
+        cancelSale={cancelSale}
+        onDone={() => {
+          // Le stock des articles a changé aussi (voir la même note dans handleCheckout).
+          invalidateApiCache('/catalog')
+          invalidateApiCache('/inventory')
+          loadData()
+        }}
+        onClose={() => setCorrectedSale(null)}
+      />
 
       <DishOptionChooser
         product={dishChoiceProduct}

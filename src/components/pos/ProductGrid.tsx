@@ -67,9 +67,9 @@ export default function ProductGrid({
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[50vh] overflow-y-auto pr-1">
         {filteredProducts.map((product) => {
           const Icon = categoryIcons[product.category as keyof typeof categoryIcons] || ShoppingCart
-          const isService = product.unit === 'service' || product.stock === -1
-          const isLowStock = !isService && product.stock >= 0 && product.stock <= 5
-          const isOutOfStock = !isService && product.stock === 0
+          const isService = !product.tracksStock
+          const isLowStock = !isService && product.stock <= 5
+          const isOutOfStock = !isService && product.stock <= 0
           
           return (
             <button

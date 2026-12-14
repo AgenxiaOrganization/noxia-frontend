@@ -22,6 +22,7 @@ const notifTypeConfig: Record<string, { icon: typeof MessageCircle; color: strin
   sub_expiry: { icon: Clock, color: '#f43f5e', bgColor: 'rgba(244, 63, 94, 0.15)' },
   sub_reminder: { icon: Sparkles, color: '#a855f7', bgColor: 'rgba(168, 85, 247, 0.15)' },
   sale_completed: { icon: ShoppingBag, color: '#10b981', bgColor: 'rgba(16, 185, 129, 0.15)' },
+  sale_changed: { icon: ShoppingBag, color: '#f59e0b', bgColor: 'rgba(245, 158, 11, 0.15)' },
   doc_approved: { icon: FileCheck, color: '#22c55e', bgColor: 'rgba(34, 197, 94, 0.15)' },
   doc_rejected: { icon: FileX, color: '#ef4444', bgColor: 'rgba(239, 68, 68, 0.15)' },
   company_certified: { icon: ShieldCheck, color: '#22c55e', bgColor: 'rgba(34, 197, 94, 0.15)' },

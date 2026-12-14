@@ -1,5 +1,6 @@
 'use client'
 
+import { tracksStock } from '@/lib/stock'
 import { useState, useEffect } from 'react'
 import {
   Search,
@@ -78,7 +79,7 @@ export default function StockPage() {
           name: p.name,
           category: p.category_name || 'boisson',
           subCategory: isCasier ? 'casier' : 'unite',
-          stock: stockItem ? parseFloat(stockItem.quantity_on_hand as string) : (p.stock !== undefined ? p.stock : 0),
+          stock: stockItem ? parseFloat(stockItem.quantity_on_hand as string) : (parseFloat(p.stock) || 0),
           minStock: stockItem ? parseFloat(stockItem.alert_threshold as string) : (p.min_stock !== undefined ? p.min_stock : 10),
           maxStock: stockItem ? parseFloat(stockItem.alert_threshold as string) * 5 : 100,
           unit: p.unit || 'unité',
@@ -105,7 +106,8 @@ export default function StockPage() {
           minute: '2-digit'
         }) : '',
         user: m.created_by_name || 'Admin',
-        note: m.reason || ''
+        note: m.reason || '',
+        absorbed: Boolean(m.absorbed)
       })))
 
       // Enregistrer la liste de toutes les catégories existantes
@@ -151,11 +153,11 @@ export default function StockPage() {
 
   // Calculs des KPIs
   const totalStockValue = products
-    .filter(p => p.stock >= 0)
+    .filter(p => tracksStock(p) && p.stock > 0)
     .reduce((acc, p) => acc + (p.stock * p.cost), 0)
 
-  const lowStockCount = products.filter(p => p.stock >= 0 && p.stock <= p.minStock).length
-  const outOfStockCount = products.filter(p => p.stock === 0).length
+  const lowStockCount = products.filter(p => tracksStock(p) && p.stock <= p.minStock).length
+  const outOfStockCount = products.filter(p => tracksStock(p) && p.stock <= 0).length
 
   // --- Ouvrir le modal pour ajuster un produit ---
   const openAdjustmentModal = (product: Product, type: 'add' | 'remove') => {
@@ -226,7 +228,7 @@ export default function StockPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3 rounded-xl border" style={{ background: '#1e293b', borderColor: '#334155' }}>
           <p className="text-xs" style={{ color: '#94a3b8' }}>Produits en stock</p>
-          <p className="text-xl font-bold text-white">{products.filter(p => p.stock >= 0).length}</p>
+          <p className="text-xl font-bold text-white">{products.filter(p => tracksStock(p)).length}</p>
         </div>
         <div className="p-3 rounded-xl border" style={{ background: '#1e293b', borderColor: '#334155' }}>
           <p className="text-xs" style={{ color: '#94a3b8' }}>Valeur du stock</p>

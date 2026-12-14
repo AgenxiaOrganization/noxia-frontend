@@ -1,5 +1,6 @@
 'use client'
 
+import { tracksStock } from '@/lib/stock'
 import { useContext, useEffect, useState } from 'react'
 import { Package, Plus, Search, Globe, Building2 } from 'lucide-react'
 import { ServerContext } from '../layout'
@@ -23,7 +24,7 @@ function mapProduct(p: CatalogProduct): ProductFormValue {
     pricePerUnit: parseFloat(p.price),
     cratePrice: p.crate_price !== null && p.crate_price !== undefined ? p.crate_price : '',
     unitsPerPackage: isCasier ? p.packagings![0].units_per_package : 1,
-    stock: p.stock ?? 0,
+    stock: Number(p.stock ?? 0),
     unit: p.unit,
     supplierId: (p as any).supplier ?? null,
     minStock: p.min_stock ?? 10,
@@ -168,7 +169,7 @@ export default function SuperAdminProduits() {
         <div>
           <h1 className="text-xl font-bold text-white">Produits — {selectedCompany.name}</h1>
           <p className="text-sm" style={{ color: '#94a3b8' }}>
-            {products.length} produits • {products.filter(p => p.stock <= (p.minStock ?? 10) && p.stock >= 0).length} alertes stock
+            {products.length} produits • {products.filter(p => tracksStock(p) && p.stock <= (p.minStock ?? 10)).length} alertes stock
           </p>
         </div>
         <button

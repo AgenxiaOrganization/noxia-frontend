@@ -19,6 +19,9 @@ export interface Product {
   name: string
   category: string
   price: number
+  /** false = sans stock propre (service, plat composé). */
+  tracksStock: boolean
+  /** Peut être négatif après une vente hors ligne. */
   stock: number
   unit: string
   subCategory?: string

@@ -1,5 +1,6 @@
 'use client'
 
+import { tracksStock } from '@/lib/stock'
 import { useContext, useEffect, useState } from 'react'
 import { Globe, Building2, Wallet } from 'lucide-react'
 import { ServerContext } from '../layout'
@@ -14,6 +15,7 @@ import CartSidebar from '@/components/pos/CartSidebar'
 import PaymentModal from '@/components/pos/PaymentModal'
 import DailySalesList from '@/components/pos/DailySalesList'
 import ReceiptModal from '@/components/pos/ReceiptModal'
+import SaleCorrectionModal from '@/components/pos/SaleCorrectionModal'
 import Loader from '@/components/ui/Loader'
 
 export default function SuperAdminVentes() {
@@ -25,6 +27,7 @@ export default function SuperAdminVentes() {
   const [isLoadingSales, setIsLoadingSales] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedReceiptSale, setSelectedReceiptSale] = useState<Sale | null>(null)
+  const [correctedSale, setCorrectedSale] = useState<Sale | null>(null)
 
   const [cashRegisters, setCashRegisters] = useState<CashRegister[]>([])
   const [selectedCashRegisterId, setSelectedCashRegisterId] = useState<number | null>(null)
@@ -53,7 +56,7 @@ export default function SuperAdminVentes() {
     setIsLoading(true)
     setIsLoadingSales(true)
     setError(null)
-    Promise.all([catalogApi.getProducts(), salesApi.getCashRegisters(), catalogApi.getCategories(), salesApi.getSales()])
+    Promise.all([catalogApi.getProducts(), salesApi.getCashRegisters(), catalogApi.getCategories(), salesApi.getSales({ includeCancelled: true })])
       .then(async ([apiProducts, apiCashRegs, apiCategories, apiSales]) => {
         if (cancelled) return
         setDailySales(apiSales || [])
@@ -61,11 +64,7 @@ export default function SuperAdminVentes() {
 
         if (apiProducts && apiProducts.length > 0) {
           setProducts(apiProducts.map((p: any) => {
-            let stock = -1
-            if (p.unit !== 'service' && p.stock !== undefined && p.stock !== -1) {
-              stock = parseFloat(p.stock)
-            }
-            return { id: p.id, name: p.name, category: p.category_name?.toLowerCase() || 'boisson', price: parseFloat(p.price), stock, unit: p.unit, photo: p.photo ?? null }
+            return { id: p.id, name: p.name, category: p.category_name?.toLowerCase() || 'boisson', price: parseFloat(p.price), tracksStock: tracksStock(p), stock: parseFloat(p.stock) || 0, unit: p.unit, photo: p.photo ?? null }
           }))
         } else {
           setProducts([])
@@ -117,8 +116,7 @@ export default function SuperAdminVentes() {
   const addToCart = (productId: number) => {
     const product = getProduct(productId)
     if (!product) return
-    const isService = product.unit === 'service' || product.stock === -1
-    if (!isService && product.stock >= 0) {
+    if (product.tracksStock) {
       const existing = cart.find(item => item.productId === productId)
       const currentQty = existing ? existing.qty : 0
       if (currentQty >= product.stock) {
@@ -141,7 +139,7 @@ export default function SuperAdminVentes() {
       if (cartKey(item) === key) {
         const newQty = Math.max(1, item.qty + delta)
         const product = getProduct(item.productId)
-        if (product && product.stock >= 0 && product.stock !== 999 && newQty > product.stock) {
+        if (product && product.tracksStock && delta > 0 && newQty > product.stock) {
           toast.error(`Stock insuffisant ! Il reste ${product.stock} ${product.unit}(s).`)
           return item
         }
@@ -173,7 +171,7 @@ export default function SuperAdminVentes() {
 
     const updatedProducts = products.map(p => {
       const cartItem = backupCart.find(item => item.productId === p.id)
-      if (cartItem && p.stock >= 0 && p.stock !== 999) {
+      if (cartItem && p.tracksStock) {
         return { ...p, stock: Math.max(0, p.stock - cartItem.qty) }
       }
       return p
@@ -285,6 +283,16 @@ export default function SuperAdminVentes() {
         isLoading={isLoadingSales}
         onRefresh={loadData}
         onViewReceipt={(sale) => setSelectedReceiptSale(sale)}
+        onCorrect={setCorrectedSale}
+      />
+
+      <SaleCorrectionModal
+        sale={correctedSale}
+        products={products}
+        modifySale={(id, data) => getApis().salesApi.modifySale(id, data)}
+        cancelSale={(id, data) => getApis().salesApi.cancelSale(id, data)}
+        onDone={loadData}
+        onClose={() => setCorrectedSale(null)}
       />
 
       <PaymentModal

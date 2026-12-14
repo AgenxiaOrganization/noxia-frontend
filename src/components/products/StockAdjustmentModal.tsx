@@ -1,5 +1,6 @@
 'use client'
 
+import { tracksStock } from '@/lib/stock'
 import { useState } from 'react'
 
 export interface StockAdjustmentTarget {
@@ -101,7 +102,7 @@ export default function StockAdjustmentModal({ product, type, isSaving, onSubmit
           <div>
             <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>Stock actuel</label>
             <p className="text-lg font-bold text-white">
-              {product.stock >= 0 ? `${product.stock} ${product.unit}s` : 'Illimité'}
+              {tracksStock(product) ? `${product.stock} ${product.unit}s` : 'Illimité'}
             </p>
             {product.subCategory === 'casier' && product.stock >= 0 && (
               <p className="text-xs" style={{ color: '#64748b' }}>

@@ -1,5 +1,6 @@
 'use client'
 
+import { tracksStock } from '@/lib/stock'
 import { Package, Plus, Minus, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
 
 export interface StockRow {
@@ -25,6 +26,8 @@ export interface StockMovementRow {
   date: string
   user: string
   note?: string
+  /** Vente d'avant le dernier inventaire : le stock n'a pas bougé, le comptage en tenait déjà compte. */
+  absorbed?: boolean
 }
 
 interface StockTableProps {
@@ -57,9 +60,9 @@ export default function StockTable({ products, movements = [], onAdjust }: Stock
             <tbody>
               {products.map((product) => {
                 const isServiceUnit = product.unit === 'service' || product.category?.toLowerCase().includes('service')
-                const isInfinite = product.stock < 0 || isServiceUnit
-                const isLow = !isInfinite && product.stock >= 0 && product.stock <= product.minStock
-                const isOut = !isInfinite && product.stock === 0
+                const isInfinite = !tracksStock(product) || isServiceUnit
+                const isLow = !isInfinite && product.stock <= product.minStock
+                const isOut = !isInfinite && product.stock <= 0
                 const progress = product.maxStock > 0 ? (product.stock / product.maxStock) * 100 : 0
 
                 return (
@@ -90,7 +93,7 @@ export default function StockTable({ products, movements = [], onAdjust }: Stock
                               {product.stock}
                             </span>
                             <span className="text-xs" style={{ color: '#64748b' }}>{product.unit}s</span>
-                            {isOut && <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-400">RUPTURE</span>}
+                            {isOut && <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-400" title={product.stock < 0 ? 'Plus de ventes que de stock enregistré : recomptez ce produit' : undefined}>{product.stock < 0 ? 'À RECOMPTER' : 'RUPTURE'}</span>}
                             {isLow && !isOut && <span className="text-xs px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400">ALERTE</span>}
                           </div>
                           {product.maxStock > 0 && (
@@ -98,7 +101,7 @@ export default function StockTable({ products, movements = [], onAdjust }: Stock
                               <div
                                 className="h-1.5 rounded-full transition-all"
                                 style={{
-                                  width: `${Math.min(100, progress)}%`,
+                                  width: `${Math.max(0, Math.min(100, progress))}%`,
                                   background: isOut ? '#ef4444' : isLow ? '#f59e0b' : '#22c55e',
                                 }}
                               />
@@ -113,7 +116,7 @@ export default function StockTable({ products, movements = [], onAdjust }: Stock
                       {product.minStock > 0 ? product.minStock : '-'}
                     </td>
                     <td className="px-4 py-3 text-xs" style={{ color: '#94a3b8' }}>
-                      {product.stock >= 0 ? `${(product.stock * product.cost).toLocaleString()} F` : '-'}
+                      {!isInfinite && product.stock >= 0 ? `${(product.stock * product.cost).toLocaleString()} F` : '-'}
                     </td>
                     {onAdjust && (
                       <td className="px-4 py-3">
@@ -179,6 +182,9 @@ export default function StockTable({ products, movements = [], onAdjust }: Stock
                       <span className="text-white">{movement.product}</span>
                       {movement.type === 'perte' && <span className="text-xs ml-2 font-medium" style={{ color }}>Perte</span>}
                       <span className="text-xs ml-2" style={{ color: '#64748b' }}>{movement.date}</span>
+                      {movement.absorbed && (
+                        <div className="text-xs" style={{ color: '#64748b' }}>{movement.note} • déjà compté à l&apos;inventaire, stock inchangé</div>
+                      )}
                       {movement.type === 'perte' && movement.note && (
                         <div className="text-xs" style={{ color: '#64748b' }}>{movement.note}</div>
                       )}

@@ -32,6 +32,7 @@ import { getEmployees, getCompanyMe, updateCompanyMe, Employee } from '@/lib/api
 import { getCashRegisters, createCashRegister, updateCashRegister, deleteCashRegister, getSales, CashRegister, Sale } from '@/lib/api/sales'
 import { getMembership } from '@/lib/auth'
 import { ensureArray } from '@/lib/api'
+import PosDevices from '@/components/finance/PosDevices'
 import { FeatureLockedScreen, isFeatureNotIncludedError } from '@/components/ui/FeatureLockedScreen'
 
 const enhanceSignatureCanvas = (imageSrc: string): Promise<string> => {
@@ -908,6 +909,8 @@ export default function FinancePage() {
                   </p>
                 </div>
               </div>
+
+              <PosDevices cashRegisters={cashRegisters} />
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-2 rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4 backdrop-blur-md space-y-3">

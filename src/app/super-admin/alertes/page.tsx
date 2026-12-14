@@ -70,7 +70,7 @@ export default function SuperAdminAlertes() {
     const qty = parseFloat(item.quantity_on_hand as string)
     const threshold = parseFloat(item.alert_threshold as string)
     if (qty <= threshold) {
-      const isOutOfStock = qty === 0
+      const isOutOfStock = qty <= 0
       alerts.push({
         id: item.id,
         type: isOutOfStock ? 'stock_epuise' : 'stock_faible',
@@ -321,13 +321,13 @@ export default function SuperAdminAlertes() {
               {stockItems.map((item) => {
                 const qty = parseFloat(item.quantity_on_hand as string)
                 const threshold = parseFloat(item.alert_threshold as string)
-                const isLow = qty >= 0 && qty <= threshold
-                const isOut = qty === 0
+                const isLow = qty <= threshold
+                const isOut = qty <= 0
                 return (
                   <tr key={item.id} className="border-b border-dark-800/10 transition hover:bg-white/[0.02]">
                     <td className="px-3 py-2 text-white font-medium">{item.product_name}</td>
                     <td className={`px-3 py-2 font-semibold ${isOut ? 'text-red-500' : isLow ? 'text-orange-500' : 'text-dark-400'}`}>
-                      {qty >= 0 ? `${qty} ${item.unit || 'unités'}` : 'Illimité'}
+                      {`${qty} ${item.unit || 'unités'}`}
                     </td>
                     <td className="px-3 py-2">
                       <input

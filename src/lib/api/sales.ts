@@ -32,6 +32,28 @@ export function saleItemLabel(item: SaleItem): string {
   return item.options?.length ? `${name} (${item.options.map(o => o.name).join(', ')})` : name
 }
 
+/** Correction d'une vente encaissée : qui, quand, pourquoi, et l'état avant / après. */
+export interface SaleChange {
+  id: number
+  kind: 'modified' | 'cancelled'
+  reason: string
+  changed_by_name: string
+  before: { total_amount: string }
+  after: { total_amount: string }
+  created_at: string
+}
+
+/** Lignes voulues : `id` garde une ligne existante à son prix, `product` en ajoute une. */
+export interface SaleModification {
+  reason: string
+  payment_method?: Sale['payment_method']
+  items?: { id?: number; product?: number; formula?: number; options?: number[]; quantity: string }[]
+}
+
+/** Rôles autorisés à corriger une vente (contrôlé par le serveur, voir sales/views.py). */
+export const canCorrectSales = (role: string | undefined) =>
+  ['administrateur', 'responsable', 'gerant'].includes(role ?? '')
+
 export interface Sale {
   id: number
   cash_register: number
@@ -42,6 +64,7 @@ export interface Sale {
   payment_method: 'cash' | 'mobile_money' | 'card' | 'other'
   total_amount: string
   items: SaleItem[]
+  changes?: SaleChange[]
   created_at?: string
   updated_at?: string
 }
@@ -111,14 +134,16 @@ export function createSalesApi(client: ApiClient) {
     deleteCashRegister: (id: number) => client.del<void>(`/sales/cash-registers/${id}/`),
 
     // Sales
-    /** Ventes, filtrées en base sur une période : sans période, tout l'historique (lent). */
-    getSales: async (range?: { from?: Date; to?: Date }): Promise<Sale[]> => {
+    /** Ventes, filtrées en base sur une période : sans période, tout l'historique (lent).
+     *  Sans les ventes annulées, sauf `includeCancelled` : elles ne comptent dans aucun total. */
+    getSales: async (range?: { from?: Date; to?: Date; includeCancelled?: boolean }): Promise<Sale[]> => {
       const params = new URLSearchParams()
       if (range?.from) params.set('date_from', range.from.toISOString())
       if (range?.to) params.set('date_to', range.to.toISOString())
       const query = params.toString() ? `?${params}` : ''
       const res = await client.get<{ results: Sale[] } | Sale[]>(`/sales/${query}`)
-      return Array.isArray(res) ? res : res.results ?? []
+      const sales = Array.isArray(res) ? res : res.results ?? []
+      return range?.includeCancelled ? sales : sales.filter(s => s.status !== 'cancelled')
     },
     createSale: (data: Partial<Sale>) => client.post<Sale>('/sales/', data as any),
     /** Encaissement qui résiste à une coupure : `client_reference` (généré une fois par
@@ -133,8 +158,8 @@ export function createSalesApi(client: ApiClient) {
         }
       }
     },
-    updateSale: (id: number, data: Partial<Sale>) => client.put<Sale>(`/sales/${id}/`, data as any),
-    deleteSale: (id: number) => client.del<void>(`/sales/${id}/`),
+    modifySale: (id: number, data: SaleModification) => client.post<Sale>(`/sales/${id}/modify/`, data as any),
+    cancelSale: (id: number, data: { reason: string; restock: boolean }) => client.post<Sale>(`/sales/${id}/cancel/`, data),
 
     // Commandes en ligne (file d'attente, menu QR public)
     getPreOrders: async (): Promise<PreOrder[]> => {
@@ -150,7 +175,7 @@ const defaultSalesApi = createSalesApi({ get, post, put, patch, del })
 
 export const {
   getCashRegisters, createCashRegister, updateCashRegister, deleteCashRegister,
-  getSales, createSale, createSaleOnce, updateSale, deleteSale,
+  getSales, createSale, createSaleOnce, modifySale, cancelSale,
   getPreOrders, processPreOrder, cancelPreOrder,
 } = defaultSalesApi
 

@@ -10,7 +10,6 @@ interface FormulaChooserProps {
 /** Choix « à l'unité » ou « par formule » quand le produit a des formules actives. */
 export default function FormulaChooser({ product, onChoose, onClose }: FormulaChooserProps) {
   if (!product) return null
-  const isService = product.unit === 'service' || product.stock === -1
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={onClose}>
@@ -30,7 +29,7 @@ export default function FormulaChooser({ product, onChoose, onClose }: FormulaCh
             <span className="text-sm font-bold text-accent-500">{product.price.toLocaleString()} F</span>
           </button>
           {(product.formulas || []).map(f => {
-            const notEnough = !isService && product.stock >= 0 && product.stock < f.unitsSold
+            const notEnough = product.tracksStock && product.stock < f.unitsSold
             const saving = f.unitsSold * product.price - f.price
             return (
               <button

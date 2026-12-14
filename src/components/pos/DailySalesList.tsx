@@ -14,7 +14,8 @@ import {
   TrendingUp, 
   Sparkles,
   ShoppingBag,
-  Eye
+  Eye,
+  Pencil
 } from 'lucide-react'
 
 interface DailySalesListProps {
@@ -22,39 +23,51 @@ interface DailySalesListProps {
   isLoading: boolean
   onRefresh: () => void
   onViewReceipt: (sale: Sale) => void
+  /** Absent : l'utilisateur n'a pas le droit de corriger une vente. */
+  onCorrect?: (sale: Sale) => void
+  /** Jour affiché (AAAA-MM-JJ, heure locale) ; `onDayChange` absent : toujours aujourd'hui. */
+  day?: string
+  onDayChange?: (day: string) => void
 }
+
+/** Date locale AAAA-MM-JJ (toISOString donnerait la date UTC, fausse entre minuit et 1 h). */
+export const localDay = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 export default function DailySalesList({
   sales,
   isLoading,
   onRefresh,
-  onViewReceipt
+  onViewReceipt,
+  onCorrect,
+  day,
+  onDayChange
 }: DailySalesListProps) {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedMethod, setSelectedMethod] = useState<string>('all')
 
-  // Filtrer les encaissements de la journée (depuis minuit)
-  const todayStr = new Date().toISOString().slice(0, 10)
-  
+  const shownDay = day || localDay(new Date())
+  const isToday = shownDay === localDay(new Date())
   const todaySales = sales.filter(s => {
     if (!s.created_at) return true
-    const saleDateStr = new Date(s.created_at).toISOString().slice(0, 10)
-    return saleDateStr === todayStr
+    return localDay(new Date(s.created_at)) === shownDay
   })
 
   // Statistiques de la journée
-  const totalAmountToday = todaySales.reduce((acc, s) => acc + (parseFloat(s.total_amount) || 0), 0)
-  const countToday = todaySales.length
+  // Une vente annulée reste visible mais ne compte dans aucun total.
+  const paidSales = todaySales.filter(s => s.status !== 'cancelled')
+  const totalAmountToday = paidSales.reduce((acc, s) => acc + (parseFloat(s.total_amount) || 0), 0)
+  const countToday = paidSales.length
 
-  const cashTotal = todaySales
+  const cashTotal = paidSales
     .filter(s => s.payment_method === 'cash')
     .reduce((acc, s) => acc + (parseFloat(s.total_amount) || 0), 0)
 
-  const mobileTotal = todaySales
+  const mobileTotal = paidSales
     .filter(s => s.payment_method === 'mobile_money')
     .reduce((acc, s) => acc + (parseFloat(s.total_amount) || 0), 0)
 
-  const cardTotal = todaySales
+  const cardTotal = paidSales
     .filter(s => s.payment_method === 'card')
     .reduce((acc, s) => acc + (parseFloat(s.total_amount) || 0), 0)
 
@@ -108,7 +121,7 @@ export default function DailySalesList({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-white">Encaissements du jour</h2>
+              <h2 className="text-lg font-bold text-white">{isToday ? 'Encaissements du jour' : `Encaissements du ${new Date(`${shownDay}T12:00:00`).toLocaleDateString('fr-FR')}`}</h2>
               {/* Badge En Direct WebSocket */}
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 <span className="relative flex h-2 w-2">
@@ -118,10 +131,21 @@ export default function DailySalesList({
                 En temps réel
               </span>
             </div>
-            <p className="text-xs text-dark-400">Flux en direct des ventes encaissées aujourd'hui</p>
+            <p className="text-xs text-dark-400">{isToday ? "Flux en direct des ventes encaissées aujourd'hui" : 'Ventes encaissées ce jour-là'}</p>
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        {onDayChange && (
+          <input
+            type="date"
+            value={shownDay}
+            max={localDay(new Date())}
+            onChange={(e) => e.target.value && onDayChange(e.target.value)}
+            aria-label="Jour affiché"
+            className="px-3 py-1.5 rounded-xl border border-dark-700 bg-dark-800 text-xs text-white outline-none focus:border-indigo-500"
+          />
+        )}
         {/* Bouton Rafraîchir */}
         <button
           onClick={onRefresh}
@@ -131,13 +155,14 @@ export default function DailySalesList({
           <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-400' : ''}`} />
           <span>Actualiser</span>
         </button>
+        </div>
       </div>
 
       {/* Cartes de Synthèse Rapide */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-500/10 to-emerald-950/20 border border-emerald-500/20 space-y-1">
           <div className="flex items-center justify-between text-xs text-emerald-400/80 font-medium">
-            <span>Total Encaissé Aujourd'hui</span>
+            <span>{isToday ? "Total Encaissé Aujourd'hui" : 'Total encaissé'}</span>
             <TrendingUp className="w-4 h-4 text-emerald-400" />
           </div>
           <p className="text-xl font-black text-emerald-400">
@@ -235,7 +260,7 @@ export default function DailySalesList({
                       <span>Chargement des encaissements...</span>
                     </div>
                   ) : (
-                    <span>Aucun encaissement enregistré aujourd'hui.</span>
+                    <span>{isToday ? "Aucun encaissement enregistré aujourd'hui." : 'Aucun encaissement ce jour-là.'}</span>
                   )}
                 </td>
               </tr>
@@ -252,6 +277,7 @@ export default function DailySalesList({
                   .join(', ') || 'Articles enregistrés'
 
                 const totalVal = parseFloat(sale.total_amount || '0')
+                const cancelled = sale.status === 'cancelled'
 
                 return (
                   <tr 
@@ -276,6 +302,11 @@ export default function DailySalesList({
 
                     {/* Articles */}
                     <td className="px-4 py-3 max-w-xs truncate text-dark-300" title={itemsSummary}>
+                      {cancelled ? (
+                        <span className="mr-2 px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 font-semibold">Annulée</span>
+                      ) : Boolean(sale.changes?.length) && (
+                        <span className="mr-2 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">Modifiée</span>
+                      )}
                       {itemsSummary}
                     </td>
 
@@ -285,8 +316,8 @@ export default function DailySalesList({
                     </td>
 
                     {/* Montant total */}
-                    <td className="px-4 py-3 whitespace-nowrap text-right font-black text-emerald-400 text-sm">
-                      +{totalVal.toLocaleString('fr-FR')} FCFA
+                    <td className={`px-4 py-3 whitespace-nowrap text-right font-black text-sm ${cancelled ? 'text-dark-500 line-through' : 'text-emerald-400'}`}>
+                      {cancelled ? '' : '+'}{totalVal.toLocaleString('fr-FR')} FCFA
                     </td>
 
                     {/* Action Reçu */}
@@ -299,6 +330,16 @@ export default function DailySalesList({
                         <Eye className="w-3.5 h-3.5" />
                         <span>Reçu</span>
                       </button>
+                      {onCorrect && !cancelled && (
+                        <button
+                          onClick={() => onCorrect(sale)}
+                          className="ml-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-amber-600/30 text-dark-300 hover:text-amber-300 border border-dark-700 hover:border-amber-500/40 transition cursor-pointer text-[11px] font-medium"
+                          title="Modifier ou annuler cette vente"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Corriger</span>
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )

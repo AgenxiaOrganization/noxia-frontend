@@ -44,7 +44,7 @@ export function suggestFoodKind(categoryName: string | undefined): ProductKind {
 }
 
 /** Construit le payload attendu par POST/PUT /catalog/products/, à partir du formulaire. */
-export function buildProductApiPayload(formData: FormState, categories: ProductFormCategory[]) {
+export function buildProductApiPayload(formData: FormState, categories: ProductFormCategory[], product: ProductFormValue | null = null) {
   const categoryType = categories.find(c => c.id === formData.categoryId)?.type
   const isService = categoryType === 'service' || formData.category?.toLowerCase().includes('service')
 
@@ -65,6 +65,12 @@ export function buildProductApiPayload(formData: FormState, categories: ProductF
   const chosen = categories.find(c => c.id === formData.categoryId)
   const name = formData.name.trim() || (chosen?.parent ? chosen.name : '')
 
+  // Stock laissé tel quel dans le formulaire : on ne l'envoie pas. Sinon changer un nom ou un
+  // prix arrondirait le stock au casier entier, et effacerait les ventes faites entre-temps.
+  const before = product && initialFormState(product, categories)
+  const stockUntouched = before !== null && before.stock === formData.stock
+    && before.subCategory === formData.subCategory && before.unitsPerPackage === formData.unitsPerPackage
+
   return {
     name,
     category: formData.categoryId,
@@ -83,7 +89,9 @@ export function buildProductApiPayload(formData: FormState, categories: ProductF
     alcohol_percentage: null,
     volume_cl: null,
     attributes: formData.characteristics,
-    initial_stock: isService || isDish ? -1 : (formData.subCategory === 'casier' ? formData.stock * formData.unitsPerPackage : formData.stock),
+    ...(stockUntouched ? {} : {
+      initial_stock: isService || isDish ? -1 : (formData.subCategory === 'casier' ? formData.stock * formData.unitsPerPackage : formData.stock),
+    }),
     initial_min_stock: isService || isDish ? 0 : formData.minStock,
     units_per_package: formData.subCategory === 'casier' ? formData.unitsPerPackage : 1,
     supplier: formData.supplierId,
@@ -290,7 +298,7 @@ export default function ProductFormModal({
       }
     }
     setFormError(null)
-    onSubmit(buildProductApiPayload(formData, categories), photoFile)
+    onSubmit(buildProductApiPayload(formData, categories, product), photoFile)
   }
 
   return (

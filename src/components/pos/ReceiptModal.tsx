@@ -2,6 +2,7 @@
 
 import { useRef } from 'react'
 import { Sale, saleItemLabel } from '../../lib/api/sales'
+import { SaleHistory } from './SaleCorrectionModal'
 import { X, Printer, Receipt, CheckCircle, Store, User, Clock, Wallet } from 'lucide-react'
 
 interface ReceiptModalProps {
@@ -20,6 +21,7 @@ export default function ReceiptModal({
   const printRef = useRef<HTMLDivElement>(null)
 
   if (!isOpen || !sale) return null
+  const cancelled = sale.status === 'cancelled'
 
   const handlePrint = () => {
     const content = printRef.current
@@ -47,7 +49,7 @@ export default function ReceiptModal({
         <body>
           <div class="header">
             <h2>${companyName}</h2>
-            <p>REÇU D'ENCAISSEMENT</p>
+            <p>${cancelled ? 'VENTE ANNULÉE' : "REÇU D'ENCAISSEMENT"}</p>
             <p>N° #${sale.id}</p>
           </div>
           <div class="info">
@@ -78,7 +80,7 @@ export default function ReceiptModal({
           </table>
           <div class="total">
             <div style="display: flex; justify-content: space-between;">
-              <span>TOTAL PAYÉ :</span>
+              <span>${cancelled ? 'TOTAL ANNULÉ :' : 'TOTAL PAYÉ :'}</span>
               <span>${(parseFloat(sale.total_amount) || 0).toLocaleString('fr-FR')} FCFA</span>
             </div>
           </div>
@@ -127,11 +129,11 @@ export default function ReceiptModal({
         <div className="p-6 overflow-y-auto space-y-6" ref={printRef}>
           {/* Status Ticket Success */}
           <div className="flex flex-col items-center justify-center text-center space-y-2 pb-4 border-b border-dark-800">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <CheckCircle className="w-6 h-6" />
+            <div className={`w-12 h-12 rounded-full border flex items-center justify-center ${cancelled ? 'bg-red-500/10 border-red-500/30 text-red-400' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'}`}>
+              {cancelled ? <X className="w-6 h-6" /> : <CheckCircle className="w-6 h-6" />}
             </div>
             <h4 className="text-xl font-black text-white">{totalNum.toLocaleString('fr-FR')} FCFA</h4>
-            <p className="text-xs text-emerald-400 font-medium">Vente encaissée avec succès</p>
+            <p className={`text-xs font-medium ${cancelled ? 'text-red-400' : 'text-emerald-400'}`}>{cancelled ? 'Vente annulée' : 'Vente encaissée avec succès'}</p>
           </div>
 
           {/* Informations Clés */}
@@ -194,6 +196,7 @@ export default function ReceiptModal({
               })}
             </div>
           </div>
+          <SaleHistory sale={sale} />
         </div>
 
         {/* Footer Actions */}
