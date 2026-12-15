@@ -128,7 +128,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     section: 'Caisse', route: '/pos', target: '[data-tour="pos-cart"]',
     title: 'Le panier et l\'encaissement',
-    body: "Ajustez les quantités, puis « Encaisser » : choisissez Espèces, Mobile Money, Carte ou Autre. Le reçu peut être imprimé immédiatement.",
+    body: "Ajustez les quantités, puis « Encaisser » : choisissez Espèces, Mobile Money, Carte ou Autre. Le reçu peut être imprimé immédiatement. Sans internet, utilisez NOXIA Caisse pour Windows (Finances › Trésorerie & Caisses).",
   },
   {
     section: 'Caisse', route: '/pos', target: '[data-tour="pos-daily"]',
@@ -167,7 +167,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     section: 'Gestion', route: '/finance', target: '[data-tour="finance-tabs"]',
     title: 'Finances et comptabilité',
-    body: 'Charges et bilan du mois, caisses enregistreuses (Trésorerie), fiches de paie, TVA et cachet numérique. Tout s\'exporte en Excel.',
+    body: 'Charges et bilan du mois, caisses enregistreuses et caisse Windows hors ligne (Trésorerie), fiches de paie, TVA et cachet numérique. Tout s\'exporte en Excel.',
   },
   {
     section: 'Gestion', route: '/reports', target: { text: 'Imprimer / PDF' },

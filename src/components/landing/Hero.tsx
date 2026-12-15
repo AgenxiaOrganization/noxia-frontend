@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, MonitorDown } from 'lucide-react'
 import type { Showcase } from './landing-data'
 
 function initialsOf(name: string) {
@@ -80,6 +80,9 @@ export function Hero({ showcase }: { showcase: Showcase | null }) {
             >
               Démarrer gratuitement
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+            </a>
+            <a href="#desktop" className="nx-btn-secondary px-6 py-4 text-base">
+              <MonitorDown className="h-4 w-4" aria-hidden="true" /> Nouveau : la caisse Windows hors ligne
             </a>
           </div>
 

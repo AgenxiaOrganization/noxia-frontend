@@ -1,6 +1,8 @@
+import Image from 'next/image'
 import type { ReactNode } from 'react'
+import { DESKTOP_APP_URL, DESKTOP_APP_VERSION } from './links'
 import {
-  BarChart3, Bot, CloudOff, History, Lock, Mic, Package, QrCode, Receipt, ShieldCheck, Smartphone, Users,
+  BarChart3, Bot, Check, CloudOff, Download, History, Lock, Mic, Package, QrCode, Receipt, ShieldCheck, Smartphone, Users,
 } from 'lucide-react'
 
 /** Brique de la grille : bordure lumineuse, lueur qui suit la souris, apparition au défilement. */
@@ -56,7 +58,44 @@ export function Bento() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {/* Caisse Windows : la vraie application, photographiée sur un établissement de démonstration */}
+        <article id="desktop" className="nx-card relative mt-12 scroll-mt-24 overflow-hidden p-6 sm:p-8 grid gap-8 lg:grid-cols-[1fr_1.35fr] lg:items-center" data-reveal>
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 border border-indigo-400/20">
+                <CloudOff className="w-5 h-5 text-indigo-300" aria-hidden="true" />
+              </span>
+              <span className="rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-200 bg-emerald-400/10 border border-emerald-300/25">
+                Nouveau · disponible
+              </span>
+            </div>
+            <h3 className="mt-5 text-2xl font-semibold text-white">NOXIA Caisse pour Windows : vendez même sans internet</h3>
+            <p className="mt-3 text-slate-400 leading-relaxed">
+              La connexion coupe, la caisse continue. Vos ventes sont gardées sur l&apos;ordinateur, puis envoyées toutes seules
+              à NOXIA dès le retour du réseau, sans être comptées deux fois.
+            </p>
+            <ul className="mt-4 space-y-2 text-sm text-slate-300">
+              {['Chaque caissier ouvre la caisse avec son PIN', 'Fond de caisse, clôture et écart calculés', 'Prix, stock et catégories repris de votre compte NOXIA'].map((item) => (
+                <li key={item} className="flex gap-2"><Check className="mt-0.5 w-4 h-4 shrink-0 text-emerald-300" aria-hidden="true" />{item}</li>
+              ))}
+            </ul>
+            <a href={DESKTOP_APP_URL} download className="nx-btn-primary mt-6 inline-flex px-6 py-3">
+              <Download className="w-4 h-4" aria-hidden="true" /> Télécharger pour Windows
+            </a>
+            <p className="mt-3 text-xs text-slate-500">
+              Version {DESKTOP_APP_VERSION} · Windows 10 et 11 · 5 Mo · avec un compte NOXIA, selon votre plan.
+            </p>
+          </div>
+          <Image
+            src="/images/noxia/noxia-caisse-windows.png"
+            alt="L'écran de vente de NOXIA Caisse : les articles par catégorie à gauche, le panier et le total à droite"
+            width={1920} height={992}
+            sizes="(min-width: 1024px) 55vw, 100vw"
+            className="w-full rounded-xl border border-white/10 shadow-2xl"
+          />
+        </article>
+
+        <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           <Brick
             className="lg:col-span-2"
             icon={Receipt}
@@ -183,14 +222,6 @@ export function Bento() {
             soon
           />
 
-          <Brick
-            className="md:col-span-2 lg:col-span-2"
-            icon={CloudOff}
-            title="NOXIA Desktop : caisse hors ligne"
-            text="Continuez d'encaisser même sans connexion : synchronisation automatique dès le retour du réseau, impression des reçus et des factures directement depuis la caisse."
-            soon
-            delay={80}
-          />
         </div>
       </div>
     </section>
