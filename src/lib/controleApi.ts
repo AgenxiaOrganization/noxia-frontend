@@ -85,6 +85,22 @@ export interface DashboardStats {
   }[]
   expiredTrials: ExpiredTrial[]
   recentPayments: RecentPayment[]
+  /** 12 derniers mois, du plus ancien au mois en cours, additionnés entre
+   * instances. Vide tant qu'aucune instance à jour n'a envoyé son résumé. */
+  history?: HistoryMonth[]
+}
+
+export interface HistoryMonth {
+  /** 'AAAA-MM' */
+  month: string
+  signups: number
+  subscription_payments: number
+  /** FCFA entiers */
+  subscription_revenue: number
+  active_companies: number
+  orders: number
+  /** FCFA entiers */
+  sales_revenue: number
 }
 
 export async function platformLogin(

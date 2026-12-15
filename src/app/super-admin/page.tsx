@@ -11,6 +11,7 @@ import {
 import { ControleApiError, fetchControleDashboard, type DashboardStats, type ExpiredTrial } from '@/lib/controleApi'
 import { sendManualNotification } from '@/lib/superAdminClient'
 import { getContinent } from '@/lib/countriesData'
+import PlatformEvolution from '@/components/super-admin/PlatformEvolution'
 
 function formatCurrency(amount: number) {
   return amount.toLocaleString() + ' FCFA'
@@ -354,6 +355,8 @@ function GlobalDashboard() {
           </div>
         </div>
       </div>
+
+      <PlatformEvolution history={stats.history ?? []} />
 
       {/* Essais à relancer — données réelles (Subscription.trial_end) */}
       <div className="p-4 rounded-xl border" style={{ background: '#1e293b', borderColor: '#334155' }}>

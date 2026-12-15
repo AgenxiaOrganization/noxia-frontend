@@ -4,7 +4,7 @@ import { useState, useEffect, useContext } from 'react'
 import {
   Building2, MapPin, Phone, Mail, CreditCard, Globe, DollarSign,
   FileText, Upload, Download, Save, CheckCircle, Users, Trash2,
-  Clock, FileCheck, FileX, Globe as GlobeIcon2,
+  Clock, FileCheck, FileX, Globe as GlobeIcon2, Stamp,
 } from 'lucide-react'
 import { ServerContext } from '../layout'
 import { createSuperAdminClient } from '@/lib/superAdminClient'
@@ -16,6 +16,7 @@ import { toast } from 'sonner'
 import { countriesData, timezonesList, splitPhoneNumber } from '@/lib/countriesData'
 import Loader from '@/components/ui/Loader'
 import PlatformUsersSection from '@/components/super-admin/PlatformUsersSection'
+import PlatformStampSection from '@/components/super-admin/PlatformStampSection'
 
 // Reflete VerificationDocument.DocumentType (companies/models.py) — a garder
 // synchronise avec le backend si de nouveaux types y sont ajoutes.
@@ -167,8 +168,10 @@ export default function SuperAdminParametres() {
   // La gestion des comptes plateforme n'est liee a aucune instance/entreprise
   // (contrairement aux 3 autres onglets) : elle reste accessible meme en mode
   // Global ou sans etablissement selectionne.
-  const needsCompanyScope = activeTab !== 'plateforme'
-  const showGlobalGuard = needsCompanyScope && isGlobalMode
+  // Le cachet est propre a l'instance (il est imprime par ses PDF), pas a un etablissement.
+  const isPlatformTab = activeTab === 'plateforme' || activeTab === 'cachet'
+  const needsCompanyScope = !isPlatformTab
+  const showGlobalGuard = (needsCompanyScope || activeTab === 'cachet') && isGlobalMode
   const showCompanyGuard = needsCompanyScope && !isGlobalMode && !selectedCompany
 
   const tabs = [
@@ -176,6 +179,7 @@ export default function SuperAdminParametres() {
     { id: 'documents', label: 'Documents', icon: FileText },
     { id: 'finance', label: 'Finances', icon: CreditCard },
     { id: 'plateforme', label: 'Comptes plateforme', icon: Users },
+    { id: 'cachet', label: 'Cachet AGENXIA', icon: Stamp },
   ]
 
   if (isLoading && needsCompanyScope) return <Loader />
@@ -185,13 +189,15 @@ export default function SuperAdminParametres() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-white">
-            Paramètres{activeTab === 'plateforme' ? '' : selectedCompany ? ` — ${selectedCompany.name}` : ''}
+            Paramètres{isPlatformTab ? '' : selectedCompany ? ` — ${selectedCompany.name}` : ''}
           </h1>
           <p className="text-sm" style={{ color: '#94a3b8' }}>
-            {activeTab === 'plateforme' ? 'Gérez les comptes super-admin/admin du back-office' : 'Gérez la configuration de cet établissement'}
+            {activeTab === 'plateforme' ? 'Gérez les comptes super-admin/admin du back-office'
+              : activeTab === 'cachet' ? 'Cachet imprimé en bas de tous les documents générés par la plateforme'
+              : 'Gérez la configuration de cet établissement'}
           </p>
         </div>
-        {activeTab !== 'plateforme' && !showGlobalGuard && !showCompanyGuard && (
+        {!isPlatformTab && !showGlobalGuard && !showCompanyGuard && (
           <button
             onClick={handleSave}
             disabled={isSaving}
@@ -203,7 +209,7 @@ export default function SuperAdminParametres() {
         )}
       </div>
 
-      {error && activeTab !== 'plateforme' && (
+      {error && !isPlatformTab && (
         <div className="p-3 rounded-lg text-sm" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#f87171' }}>{error}</div>
       )}
 
@@ -237,6 +243,9 @@ export default function SuperAdminParametres() {
       </div>
 
       {activeTab === 'plateforme' && <PlatformUsersSection />}
+      {activeTab === 'cachet' && !isGlobalMode && (
+        <PlatformStampSection instanceCode={selectedServer.id} instanceName={selectedServer.name} />
+      )}
 
       {showGlobalGuard && (
         <div className="flex flex-col items-center justify-center py-24 text-center gap-3">

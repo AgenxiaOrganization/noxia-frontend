@@ -3,12 +3,12 @@
 import { useState, useEffect, useContext } from 'react'
 import { ServerContext } from '../layout'
 import {
-  listInstancePaymentReviews, confirmInstancePayment, type ProxyPaymentReview,
+  listInstancePaymentReviews, confirmInstancePayment, closeInstancePaymentReview, type ProxyPaymentReview,
 } from '@/lib/superAdminClient'
 import { getPlatformUser } from '@/lib/platformAuth'
 import Loader from '@/components/ui/Loader'
 import { toast } from 'sonner'
-import { Wallet, Building2, Check, Globe, Loader2, Copy, RefreshCw } from 'lucide-react'
+import { Wallet, Building2, Check, Globe, Loader2, Copy, RefreshCw, EyeOff } from 'lucide-react'
 
 const STATUS_STYLE: Record<string, { background: string; color: string }> = {
   success: { background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' },
@@ -40,6 +40,8 @@ export default function SuperAdminPaiements() {
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [closing, setClosing] = useState<ProxyPaymentReview | null>(null)
+  const [closeNote, setCloseNote] = useState('')
 
   useEffect(() => setCanConfirm(getPlatformUser()?.role === 'super_admin'), [])
 
@@ -98,6 +100,22 @@ export default function SuperAdminPaiements() {
     }
   }
 
+  const handleClose = async () => {
+    if (!closing || closeNote.trim().length < 5) return
+    setIsSubmitting(true)
+    try {
+      await closeInstancePaymentReview(selectedServer.id, closing.merchant_reference, closeNote.trim())
+      setPayments((prev) => prev.filter((p) => p.id !== closing.id))
+      toast.success(`${closing.merchant_reference} retiré de la liste (toujours rattrapable).`)
+      setClosing(null)
+    } catch (err) {
+      console.error(err)
+      toast.error(err instanceof Error ? err.message : 'Erreur lors du retrait.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
   if (isGlobalMode) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center gap-3">
@@ -118,8 +136,9 @@ export default function SuperAdminPaiements() {
             Paiements à examiner — {selectedServer.name}
           </h1>
           <p className="text-sm" style={{ color: '#94a3b8' }}>
-            Abonnements payés via MyPVit non confirmés automatiquement (60 derniers jours).
-            Vérifiez chaque paiement sur le tableau de bord MyPVit avant de le confirmer.
+            Abonnements payés via MyPVit non confirmés automatiquement. Vérifiez chaque paiement sur le tableau
+            de bord MyPVit avant de le confirmer. Un simple échec disparaît seul après 7 jours ; un débit
+            possible reste jusqu&apos;à ce que vous le confirmiez ou le retiriez.
           </p>
         </div>
         <button
@@ -181,15 +200,27 @@ export default function SuperAdminPaiements() {
                 )}
               </div>
 
-              {canConfirm && confirmable && (
-                <button
-                  onClick={() => openConfirm(payment)}
-                  className="px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5 shrink-0 self-start lg:self-center"
-                  style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e' }}
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  Confirmer le paiement
-                </button>
+              {canConfirm && (
+                <div className="flex flex-col sm:flex-row gap-2 shrink-0 self-start lg:self-center">
+                  {confirmable && (
+                    <button
+                      onClick={() => openConfirm(payment)}
+                      className="min-h-[44px] px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5"
+                      style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e' }}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      Confirmer le paiement
+                    </button>
+                  )}
+                  <button
+                    onClick={() => { setClosing(payment); setCloseNote('') }}
+                    className="min-h-[44px] px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5 hover:bg-white/5"
+                    style={{ border: '1px solid #334155', color: '#94a3b8' }}
+                  >
+                    <EyeOff className="w-3.5 h-3.5" />
+                    Retirer de la liste
+                  </button>
+                </div>
               )}
             </div>
           )
@@ -202,6 +233,66 @@ export default function SuperAdminPaiements() {
           </div>
         )}
       </div>
+
+      {closing && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.7)' }}
+          onClick={() => !isSubmitting && setClosing(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl p-6 space-y-4"
+            style={{ background: '#1e293b', border: '1px solid #334155' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <h2 className="text-lg font-bold text-white mb-1">Retirer de la liste</h2>
+              <p className="text-sm" style={{ color: '#94a3b8' }}>
+                {closing.company_name} — {closing.plan_name} — {formatXaf(closing.amount)}
+              </p>
+            </div>
+            <p className="text-xs" style={{ color: '#cbd5e1' }}>
+              Rien n&apos;est supprimé : le paiement reste dans l&apos;historique et le journal. Si MyPVit confirme un
+              succès plus tard, l&apos;abonnement sera quand même prolongé.
+            </p>
+            {closing.review_reason && (
+              <p className="text-xs p-2 rounded-lg" style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b' }}>
+                Le client a peut-être été débité. Vérifiez sur mypvit.pro avant de retirer ce paiement.
+              </p>
+            )}
+            <div>
+              <label className="text-xs font-medium mb-1 block" style={{ color: '#94a3b8' }}>Raison (obligatoire, gardée dans le journal)</label>
+              <textarea
+                value={closeNote}
+                onChange={(e) => setCloseNote(e.target.value)}
+                rows={2}
+                placeholder="Ex : vérifié sur MyPVit, aucun débit ; client prévenu"
+                className="w-full rounded-lg px-3 py-2 text-white text-sm outline-none resize-none"
+                style={{ background: 'rgba(51, 65, 85, 0.5)', border: '1px solid #334155' }}
+              />
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setClosing(null)}
+                disabled={isSubmitting}
+                className="flex-1 py-2.5 rounded-lg text-sm font-medium transition"
+                style={{ background: 'transparent', border: '1px solid #334155', color: '#94a3b8' }}
+              >
+                Annuler
+              </button>
+              <button
+                onClick={handleClose}
+                disabled={closeNote.trim().length < 5 || isSubmitting}
+                className="flex-1 py-2.5 rounded-lg text-sm font-medium transition disabled:opacity-50 flex items-center justify-center gap-1.5"
+                style={{ background: 'rgba(148, 163, 184, 0.15)', color: '#e2e8f0' }}
+              >
+                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <EyeOff className="w-4 h-4" />}
+                Retirer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {confirming && (
         <div
