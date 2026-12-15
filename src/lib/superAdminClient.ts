@@ -326,6 +326,17 @@ export async function listInstancePaymentReviews(instanceCode: string): Promise<
   return parseResponse<ProxyPaymentReview[]>(res)
 }
 
+/** Retire un paiement de la liste à examiner (super-admin seulement). Rien
+ * n'est supprimé : le statut ne change pas et un succès tardif reste accepté. */
+export async function closeInstancePaymentReview(instanceCode: string, reference: string, note: string): Promise<void> {
+  const res = await fetch(`${CONTROLE_BASE_URL}/proxy/${instanceCode}/subscriptions/mypvit/review/${reference}/close/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getPlatformAuthHeaders() },
+    body: JSON.stringify({ note }),
+  })
+  await parseResponse<unknown>(res)
+}
+
 /** Confirme un paiement vérifié sur le tableau de bord MyPVit (super-admin
  * seulement, voir ADMIN_FORBIDDEN_ROUTES). `confirmedAmount` = montant lu sur
  * MyPVit : inférieur au dû, le paiement reste à examiner sans prolonger. */
@@ -338,4 +349,37 @@ export async function confirmInstancePayment(
     body: JSON.stringify({ confirmed_amount: confirmedAmount, note }),
   })
   return parseResponse<{ outcome: string; transaction: ProxyPaymentReview }>(res)
+}
+
+/** Cachet de l'éditeur de la plateforme (AGENXIA), imprimé en bas de tous
+ * les PDF générés par l'instance. Modification réservée au super-admin. */
+export interface PlatformStamp {
+  has_stamp: boolean
+  /** data URI de l'image, ou null */
+  image: string | null
+  updated_at: string | null
+  updated_by: string
+}
+
+export async function getInstanceStamp(instanceCode: string): Promise<PlatformStamp> {
+  const res = await fetch(`${CONTROLE_BASE_URL}/proxy/${instanceCode}/platform/stamp/`, {
+    headers: getPlatformAuthHeaders(),
+  })
+  return parseResponse<PlatformStamp>(res)
+}
+
+export async function uploadInstanceStamp(instanceCode: string, file: File): Promise<PlatformStamp> {
+  const formData = new FormData()
+  formData.append('image', file)
+  const res = await fetch(`${CONTROLE_BASE_URL}/proxy/${instanceCode}/platform/stamp/`, {
+    method: 'PUT', headers: getPlatformAuthHeaders(), body: formData,
+  })
+  return parseResponse<PlatformStamp>(res)
+}
+
+export async function deleteInstanceStamp(instanceCode: string): Promise<void> {
+  const res = await fetch(`${CONTROLE_BASE_URL}/proxy/${instanceCode}/platform/stamp/`, {
+    method: 'DELETE', headers: getPlatformAuthHeaders(),
+  })
+  await parseResponse<unknown>(res)
 }
