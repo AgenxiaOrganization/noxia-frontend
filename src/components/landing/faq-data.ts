@@ -26,7 +26,7 @@ export const faqs = [
   {
     question: 'NOXIA fonctionne-t-il hors ligne ?',
     answer:
-      "NOXIA est une application web accessible depuis un navigateur, elle nécessite donc une connexion internet pour fonctionner (comme la caisse, les stocks et les bots reposent sur des données synchronisées en temps réel). En revanche, la gestion via WhatsApp/Telegram reste disponible dès qu'une connexion mobile basique est présente, ce qui couvre la majorité des usages terrain même avec un réseau limité. Les verions Mobiles et Desktop ne sont pas encore disponible et elles permettrons le fonctionnement hors ligne",
+      "Oui, pour encaisser : NOXIA Caisse, l'application pour ordinateur Windows, continue de vendre sans connexion et envoie les ventes toute seule dès le retour du réseau. Internet reste nécessaire pour l'installer, pour la première connexion de chaque caissier, et au moins une fois par semaine pour synchroniser. Le site web, l'assistant IA et les bots WhatsApp/Telegram ont, eux, besoin d'une connexion. L'application mobile n'est pas encore disponible.",
   },
   {
     question: "Quels types d'établissements peuvent utiliser NOXIA ?",

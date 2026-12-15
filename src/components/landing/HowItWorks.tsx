@@ -53,7 +53,7 @@ export function HowItWorks() {
           <div className="flex-1">
             <h3 className="text-lg font-semibold text-white">Le guide d&apos;utilisation complet</h3>
             <p className="mt-1 text-slate-400 leading-relaxed">
-              Inscription, catalogue, plats composés, caisse, stock, équipe, finances, bot WhatsApp : chaque écran expliqué pas à pas, captures à l&apos;appui.
+              Inscription, catalogue, plats composés, caisse, caisse Windows hors ligne, stock, équipe, finances, bot WhatsApp : chaque écran expliqué pas à pas, captures à l&apos;appui.
             </p>
           </div>
           <a href={USER_GUIDE_URL} download className="nx-btn-secondary shrink-0">

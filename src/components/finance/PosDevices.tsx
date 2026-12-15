@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, Loader2, MonitorSmartphone, PlugZap, RotateCw, Unplug } from 'lucide-react'
+import { AlertTriangle, Download, Loader2, MonitorSmartphone, PlugZap, RotateCw, Unplug } from 'lucide-react'
 import { toast } from 'sonner'
+import { DESKTOP_APP_URL, DESKTOP_APP_VERSION } from '@/components/landing/links'
 import type { CashRegister } from '@/lib/api/sales'
 import {
   createPairingCode, getPosDevices, getPosProblems, retryPosProblem, revokePosDevice, type PosDevice, type PosProblem,
@@ -64,9 +65,15 @@ export default function PosDevices({ cashRegisters }: { cashRegisters: CashRegis
 
   return (
     <section className="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4 backdrop-blur-md space-y-4">
-      <div>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div>
         <h3 className="font-semibold text-white text-sm sm:text-base flex items-center gap-2"><MonitorSmartphone className="w-4 h-4 text-indigo-400" /> Ordinateurs de caisse</h3>
         <p className="text-xs text-slate-400 mt-0.5">NOXIA Caisse, l&apos;application Windows, vend même sans internet. Un ordinateur par caisse.</p>
+        <p className="text-xs text-slate-400 mt-1">Windows peut afficher un avertissement à l&apos;installation : « Informations complémentaires », puis « Exécuter quand même ».</p>
+        </div>
+        <a href={DESKTOP_APP_URL} download className="shrink-0 px-3 py-2 rounded-lg text-sm text-white border border-slate-700 hover:border-indigo-500 flex items-center justify-center gap-1.5 transition">
+          <Download className="w-4 h-4" /> Télécharger la version {DESKTOP_APP_VERSION}
+        </a>
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-end gap-2">
