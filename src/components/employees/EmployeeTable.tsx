@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { User, Edit, Trash2, Phone, Mail, Eye, EyeOff, Copy, Calendar, RefreshCw, Send, UserX, UserCheck } from 'lucide-react'
-import { roleColors, type EmployeeRow } from './types'
+import { roleColors, roleLabel, type EmployeeRow } from './types'
 
 interface EmployeeTableProps {
   employees: EmployeeRow[]
@@ -83,7 +83,7 @@ export default function EmployeeTable({ employees, onEdit, onDelete, onToggleAct
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: `${roleColors[employee.role] || '#6366f1'}20`, color: roleColors[employee.role] || '#6366f1' }}>
-                        {employee.role}
+                        {roleLabel(employee.role)}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -183,7 +183,7 @@ export default function EmployeeTable({ employees, onEdit, onDelete, onToggleAct
                   <div>
                     <h3 className="font-semibold text-white text-sm">{employee.name}</h3>
                     <span className="text-[10px] px-2 py-0.5 rounded-full inline-block mt-0.5" style={{ background: `${roleColors[employee.role] || '#6366f1'}20`, color: roleColors[employee.role] || '#6366f1' }}>
-                      {employee.role}
+                      {roleLabel(employee.role)}
                     </span>
                   </div>
                 </div>

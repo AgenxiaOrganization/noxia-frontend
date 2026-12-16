@@ -34,7 +34,7 @@ export interface Employee {
   first_name?: string
   last_name?: string
   email?: string
-  role: 'administrateur' | 'gerant' | 'caissier' | 'serveur' | 'magasinier' | 'stock' | string
+  role: 'administrateur' | 'gerant' | 'serveur' | string
   is_active: boolean
   base_salary?: number
   commission_rate?: number

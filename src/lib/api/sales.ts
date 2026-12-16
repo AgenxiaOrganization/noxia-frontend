@@ -52,7 +52,7 @@ export interface SaleModification {
 
 /** Rôles autorisés à corriger une vente (contrôlé par le serveur, voir sales/views.py). */
 export const canCorrectSales = (role: string | undefined) =>
-  ['administrateur', 'responsable', 'gerant'].includes(role ?? '')
+  ['administrateur', 'gerant'].includes(role ?? '')
 
 export interface Sale {
   id: number
