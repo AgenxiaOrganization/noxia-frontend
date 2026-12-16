@@ -16,7 +16,7 @@ export const faqs = [
   {
     question: 'Comment mes employés accèdent-ils au bot ?',
     answer:
-      "Depuis votre tableau de bord, vous créez le compte de chaque employé et lui attribuez un rôle (caissier, serveur, gérant...). Un identifiant de liaison unique est généré automatiquement : l'employé l'envoie une seule fois au bot WhatsApp ou Telegram de l'établissement pour associer son numéro à son compte. Ses permissions (ce qu'il peut consulter ou modifier) sont ensuite appliquées automatiquement selon son rôle, sans configuration supplémentaire.",
+      "Depuis votre tableau de bord, vous créez le compte de chaque employé et lui attribuez un rôle (administrateur, gérant ou serveur). Un identifiant de liaison unique est généré automatiquement : l'employé l'envoie une seule fois au bot WhatsApp ou Telegram de l'établissement pour associer son numéro à son compte. Ses permissions (ce qu'il peut consulter ou modifier) sont ensuite appliquées automatiquement selon son rôle, sans configuration supplémentaire.",
   },
   {
     question: 'Mes données sont-elles sécurisées ?',

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ImagePlus } from 'lucide-react'
-import { allRoles, type EmployeeRow } from './types'
+import { allRoles, roleLabel, type EmployeeRow } from './types'
 
 export interface EmployeeFormPayload {
   first_name: string
@@ -115,7 +115,7 @@ export default function EmployeeFormModal({ employee, onSubmit, onClose }: Emplo
                 style={{ background: 'rgba(51, 65, 85, 0.5)', border: '1px solid #334155' }}
               >
                 {allRoles.map(role => (
-                  <option key={role} value={role}>{role.charAt(0).toUpperCase() + role.slice(1)}</option>
+                  <option key={role} value={role}>{roleLabel(role)}</option>
                 ))}
               </select>
             </div>

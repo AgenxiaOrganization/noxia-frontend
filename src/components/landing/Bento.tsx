@@ -42,7 +42,7 @@ function Brick({
   )
 }
 
-const ROLES = ['Administrateur', 'Gérant', 'Caissier', 'Serveur', 'Magasinier', 'Comptable']
+const ROLES = ['Administrateur', 'Gérant', 'Serveur']
 
 export function Bento() {
   return (

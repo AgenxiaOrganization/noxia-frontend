@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { X, GripVertical } from 'lucide-react'
-import { allRoles } from './types'
+import { allRoles, roleLabel } from './types'
 
 export interface Permission {
   id: string
@@ -121,7 +121,7 @@ export default function PermissionsMatrixModal({ initialPermissions, isSaving, o
                         onChange={() => togglePermissionForRole(perm.id, role)}
                         className="shrink-0"
                       />
-                      <span className="truncate">{role.charAt(0).toUpperCase() + role.slice(1)}</span>
+                      <span className="truncate">{roleLabel(role)}</span>
                     </label>
                   )
                 })}
@@ -134,7 +134,7 @@ export default function PermissionsMatrixModal({ initialPermissions, isSaving, o
         <div className="hidden lg:block">
           <p className="text-sm mb-4" style={{ color: '#94a3b8' }}>Faites glisser une permission vers un rôle pour l&apos;attribuer.</p>
 
-          <div className="grid grid-cols-5 gap-4">
+          <div className="grid grid-cols-4 gap-4">
             <div className="col-span-1">
               <h3 className="text-xs font-semibold mb-2" style={{ color: '#94a3b8' }}>Permissions</h3>
               <div className="space-y-2">
@@ -155,7 +155,7 @@ export default function PermissionsMatrixModal({ initialPermissions, isSaving, o
 
             {allRoles.map((role) => (
               <div key={role} className="col-span-1" onDragOver={(e) => e.preventDefault()} onDrop={() => handleDrop(role)}>
-                <h3 className="text-xs font-semibold mb-2 truncate" style={{ color: '#94a3b8' }}>{role.charAt(0).toUpperCase() + role.slice(1)}</h3>
+                <h3 className="text-xs font-semibold mb-2 truncate" style={{ color: '#94a3b8' }}>{roleLabel(role)}</h3>
                 <div className="p-2 rounded-lg min-h-[100px] transition" style={{ background: 'rgba(51, 65, 85, 0.2)', border: '2px dashed #334155' }}>
                   {getPermissionsForRole(role).map((permId) => {
                     const perm = availablePermissions.find(p => p.id === permId)

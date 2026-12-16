@@ -453,8 +453,8 @@ export default function AlertsPage() {
       {/* CANAUX DE NOTIFICATION */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
-          { icon: MessageSquare, name: 'WhatsApp', desc: 'Responsable, Magasinier', active: true },
-          { icon: Mail, name: 'Email', desc: 'Responsable, Comptable', active: true },
+          { icon: MessageSquare, name: 'WhatsApp', desc: 'Administrateur, Gérant', active: true },
+          { icon: Mail, name: 'Email', desc: 'Administrateur, Gérant', active: true },
           { icon: Smartphone, name: 'Push', desc: 'Tous les rôles', active: true },
         ].map((channel, i) => (
           <div 

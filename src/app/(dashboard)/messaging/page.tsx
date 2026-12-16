@@ -1,5 +1,6 @@
 'use client'
 
+import { roleLabel } from '@/components/employees/types'
 import { useState, useEffect } from 'react'
 import {
   MessageSquare, Send, Smartphone, Users,
@@ -13,10 +14,10 @@ import { toast } from 'sonner'
 
 // --- Données Mockées ---
 const mockEmployees = [
-  { id: 1, name: 'Jean M.', role: 'caissier', phone: '+241 77 00 00 01', active: true, employeeId: 'EMP-001' },
+  { id: 1, name: 'Jean M.', role: 'serveur', phone: '+241 77 00 00 01', active: true, employeeId: 'EMP-001' },
   { id: 2, name: 'Marie K.', role: 'serveur', phone: '+241 77 00 00 02', active: true, employeeId: 'EMP-002' },
-  { id: 3, name: 'Pierre O.', role: 'magasinier', phone: '+241 77 00 00 03', active: true, employeeId: 'EMP-003' },
-  { id: 4, name: 'Sophie N.', role: 'caissier', phone: '+241 77 00 00 04', active: true, employeeId: 'EMP-004' },
+  { id: 3, name: 'Pierre O.', role: 'gerant', phone: '+241 77 00 00 03', active: true, employeeId: 'EMP-003' },
+  { id: 4, name: 'Sophie N.', role: 'serveur', phone: '+241 77 00 00 04', active: true, employeeId: 'EMP-004' },
   { id: 5, name: 'David L.', role: 'serveur', phone: '+241 77 00 00 05', active: false, employeeId: 'EMP-005' },
 ]
 
@@ -25,7 +26,7 @@ const mockMessages = [
   { id: 2, sender: 'user', message: 'NOX-1234567890', time: '10:01' },
   { id: 3, sender: 'bot', message: '✅ Entreprise vérifiée : Bar Le Premium. Veuillez entrer votre ID employé.', time: '10:01' },
   { id: 4, sender: 'user', message: 'EMP-001', time: '10:02' },
-  { id: 5, sender: 'bot', message: '✅ Session activée ! Bienvenue Jean M. (Caissier).\n\nCommandes disponibles : stock, recette, alertes, meilleur, employes, aide', time: '10:02' },
+  { id: 5, sender: 'bot', message: '✅ Session activée ! Bienvenue Jean M. (Serveur).\n\nCommandes disponibles : stock, recette, alertes, meilleur, employes, aide', time: '10:02' },
 ]
 
 
@@ -89,7 +90,7 @@ export default function MessagingPage() {
     } catch (err) {
       console.error(err)
       if (err instanceof ApiError && err.statusCode === 403) {
-        toast.error("Votre rôle ne vous donne pas accès à la liaison des employés. Contactez un administrateur ou un responsable pour modifier vos permissions.")
+        toast.error("Votre rôle ne vous donne pas accès à la liaison des employés. Contactez un administrateur pour modifier vos permissions.")
       } else {
         toast.error("Erreur lors de la récupération des données de messagerie")
       }
@@ -233,7 +234,7 @@ export default function MessagingPage() {
       return '🏆 Top produits :\n1. Whisky Jack: 87 ventes\n2. Bière Castel: 63 ventes\n3. Cocktail Mojito: 42 ventes'
     }
     if (lower.includes('employe')) {
-      return '👥 Employés actifs :\n• Jean M. (Caissier)\n• Marie K. (Serveur)\n• Pierre O. (Magasinier)\n• Sophie N. (Caissier)'
+      return '👥 Employés actifs :\n• Jean M. (Serveur)\n• Marie K. (Serveur)\n• Pierre O. (Gérant)\n• Sophie N. (Serveur)'
     }
     if (lower.includes('aide') || lower.includes('help')) {
       return '📋 Commandes disponibles :\n• stock [nom] - Consulter le stock\n• recette - CA du jour\n• alertes - Produits critiques\n• meilleur - Top ventes\n• employes - Liste employés\n• aide - Cette aide'
@@ -626,7 +627,7 @@ export default function MessagingPage() {
                       className="inline-block text-xs px-2 py-0.5 rounded-full"
                       style={{ background: 'rgba(99, 102, 241, 0.15)', color: '#818cf8' }}
                     >
-                      {emp.role}
+                      {roleLabel(emp.role)}
                     </span>
 
                     <div className="space-y-1.5">
@@ -716,7 +717,7 @@ export default function MessagingPage() {
                               color: '#818cf8'
                             }}
                           >
-                            {emp.role}
+                            {roleLabel(emp.role)}
                           </span>
                         </td>
                         <td className="px-3 py-2">

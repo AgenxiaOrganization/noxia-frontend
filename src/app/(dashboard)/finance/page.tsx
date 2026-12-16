@@ -1,5 +1,6 @@
 'use client'
 
+import { roleLabel } from '@/components/employees/types'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import {
@@ -326,7 +327,7 @@ export default function FinancePage() {
     try {
       const membership = getMembership()
       const role = (membership?.role || '').toLowerCase()
-      const canAccessFinance = ['administrateur', 'responsable', 'gerant', 'comptable'].includes(role) || !role
+      const canAccessFinance = ['administrateur', 'gerant'].includes(role) || !role
 
       // Un 403 `feature_not_included` (plan sans finance.summary/expenses/
       // payroll) doit afficher l'ecran de mise a niveau plutot qu'etre avale
@@ -1472,7 +1473,7 @@ export default function FinancePage() {
                     const fullName = getEmpFullName(emp)
                     return (
                       <option key={emp.id} value={userId}>
-                        {fullName} - {emp.role}
+                        {fullName} - {roleLabel(emp.role)}
                       </option>
                     )
                   })}

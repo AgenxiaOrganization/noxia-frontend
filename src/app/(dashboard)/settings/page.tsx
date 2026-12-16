@@ -16,6 +16,7 @@ import {
   uploadVerificationDocument, uploadCompanyLogo, type VerificationDocument,
 } from '@/lib/api/companies'
 import { toast } from 'sonner'
+import { defaultRolePermissions } from '@/components/employees/types'
 import { countriesData, timezonesList, splitPhoneNumber } from '@/lib/countriesData'
 
 // Reflete VerificationDocument.DocumentType (noxia-backend/companies/models.py)
@@ -136,20 +137,10 @@ export default function SettingsPage() {
           const comp = fresh.company
           let perms: string[] = []
           
-          const defaultPerms: Record<string, string[]> = {
-            administrateur: ['ventes', 'stock', 'rapports', 'parametres', 'employes'],
-            responsable: ['ventes', 'stock', 'rapports', 'parametres'],
-            gerant: ['ventes', 'stock', 'rapports'],
-            caissier: ['ventes'],
-            serveur: ['ventes'],
-            magasinier: ['stock'],
-            comptable: ['rapports']
-          }
-          
           if (comp && comp.role_permissions && comp.role_permissions[role]) {
             perms = comp.role_permissions[role]
           } else {
-            perms = defaultPerms[role] || []
+            perms = defaultRolePermissions[role] || []
           }
           setUserPermissions(perms)
         }

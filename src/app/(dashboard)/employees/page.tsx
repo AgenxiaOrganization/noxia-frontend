@@ -13,17 +13,7 @@ import EmployeeFormModal, { type EmployeeFormPayload } from '@/components/employ
 import SendCredentialsModal from '@/components/employees/SendCredentialsModal'
 import ExpirationModal from '@/components/employees/ExpirationModal'
 import PermissionsMatrixModal, { availablePermissions, type Permission } from '@/components/employees/PermissionsMatrixModal'
-import { allRoles, type EmployeeRow } from '@/components/employees/types'
-
-const defaultRolePermissions: Record<string, string[]> = {
-  administrateur: ['ventes', 'stock', 'rapports', 'parametres', 'employes'],
-  responsable: ['ventes', 'stock', 'rapports', 'parametres', 'employes'],
-  gerant: ['ventes', 'stock', 'rapports'],
-  caissier: ['ventes'],
-  serveur: ['ventes'],
-  magasinier: ['stock'],
-  comptable: ['rapports'],
-}
+import { allRoles, defaultRolePermissions, type EmployeeRow } from '@/components/employees/types'
 
 function buildPermissionsList(rolePermissions: Record<string, string[]> | undefined): Permission[] {
   const source = rolePermissions && Object.keys(rolePermissions).length > 0 ? rolePermissions : defaultRolePermissions
@@ -63,8 +53,8 @@ export default function EmployeesPage() {
         role: emp.role,
         phone: emp.user?.phone || '',
         email: emp.user?.email || '',
-        salary: emp.role === 'administrateur' ? 0 : (emp.base_salary !== undefined && emp.base_salary !== null ? parseFloat(emp.base_salary) : (emp.role === 'gerant' ? 250000 : emp.role === 'caissier' ? 150000 : 120000)),
-        commission: emp.commission_rate !== undefined && emp.commission_rate !== null ? parseFloat(emp.commission_rate) : (emp.role === 'serveur' ? 5 : emp.role === 'caissier' ? 2 : 0),
+        salary: emp.role === 'administrateur' ? 0 : (emp.base_salary !== undefined && emp.base_salary !== null ? parseFloat(emp.base_salary) : (emp.role === 'gerant' ? 250000 : 120000)),
+        commission: emp.commission_rate !== undefined && emp.commission_rate !== null ? parseFloat(emp.commission_rate) : (emp.role === 'serveur' ? 5 : 0),
         active: emp.is_active,
         sales: Number(emp.total_sales) || 0,
         employeeId: emp.activation_code || '',
@@ -77,7 +67,7 @@ export default function EmployeesPage() {
     } catch (err) {
       console.error('Erreur lors du chargement des employes et permissions', err)
       if (err instanceof ApiError && err.statusCode === 403) {
-        toast.error("Votre rôle ne vous donne pas accès à la gestion des employés. Contactez un administrateur ou un responsable pour modifier vos permissions.")
+        toast.error("Votre rôle ne vous donne pas accès à la gestion des employés. Contactez un administrateur pour modifier vos permissions.")
       } else {
         toast.error('Erreur lors du chargement des employés')
       }

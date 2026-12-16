@@ -14,14 +14,29 @@ export interface EmployeeRow {
   photo?: string | null
 }
 
+// Trois rôles depuis le 2026-12-16 (même liste que Membership.Role côté backend).
+export const allRoles = ['administrateur', 'gerant', 'serveur']
+
 export const roleColors: Record<string, string> = {
   administrateur: '#6366f1',
-  responsable: '#818cf8',
   gerant: '#22c55e',
-  caissier: '#f59e0b',
   serveur: '#3b82f6',
-  magasinier: '#8b5cf6',
-  comptable: '#ec4899',
 }
 
-export const allRoles = ['administrateur', 'responsable', 'gerant', 'caissier', 'serveur', 'magasinier', 'comptable']
+export const roleLabels: Record<string, string> = {
+  administrateur: 'Administrateur',
+  gerant: 'Gérant',
+  serveur: 'Serveur',
+}
+
+export function roleLabel(role: string | null | undefined): string {
+  if (!role) return ''
+  return roleLabels[role] ?? role.charAt(0).toUpperCase() + role.slice(1)
+}
+
+// Permissions par défaut : miroir de MODULE_PERMISSIONS (companies/permissions.py).
+export const defaultRolePermissions: Record<string, string[]> = {
+  administrateur: ['ventes', 'stock', 'rapports', 'parametres', 'employes'],
+  gerant: ['ventes', 'stock', 'rapports'],
+  serveur: ['ventes'],
+}
