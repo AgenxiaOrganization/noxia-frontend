@@ -3,7 +3,7 @@
 import { useState, useEffect, FormEvent } from 'react'
 import {
   Bell, AlertTriangle, CheckCircle, XCircle,
-  Package, Smartphone, Mail, MessageSquare,
+  Package,
   Settings, Search, Clock, Zap, X
 } from 'lucide-react'
 import React from 'react'
@@ -21,19 +21,6 @@ interface Alert {
   threshold: number | null
   status: 'critique' | 'actif' | 'resolue'
   date: string
-  channels: string[]
-}
-
-const channelIcons = {
-  whatsapp: MessageSquare,
-  email: Mail,
-  push: Smartphone
-}
-
-const channelLabels = {
-  whatsapp: 'WhatsApp',
-  email: 'Email',
-  push: 'Push'
 }
 
 export default function AlertsPage() {
@@ -89,7 +76,6 @@ export default function AlertsPage() {
           hour: '2-digit',
           minute: '2-digit'
         }) : new Date().toLocaleString(),
-        channels: ['whatsapp', 'email', 'push']
       })
     }
   })
@@ -338,26 +324,8 @@ export default function AlertsPage() {
                     </div>
                   </div>
 
-                  {/* Colonne droite : Canaux et Actions */}
+                  {/* Colonne droite : Actions */}
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 shrink-0">
-                    <div className="flex items-center gap-1">
-                      {alert.channels.map((channel) => {
-                        const ChanIcon = channelIcons[channel as keyof typeof channelIcons]
-                        return (
-                          <span 
-                            key={channel}
-                            className="text-xs px-2 py-0.5 rounded-full flex items-center gap-1"
-                            style={{ 
-                              background: 'rgba(51, 65, 85, 0.3)',
-                              color: '#94a3b8'
-                            }}
-                          >
-                            <ChanIcon className="w-3 h-3" />
-                            {channelLabels[channel as keyof typeof channelLabels]}
-                          </span>
-                        )
-                      })}
-                    </div>
                     
                     <button
                       onClick={() => openAdjustmentModal(alert.id)}
@@ -450,29 +418,11 @@ export default function AlertsPage() {
         </div>
       </div>
 
-      {/* CANAUX DE NOTIFICATION */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {[
-          { icon: MessageSquare, name: 'WhatsApp', desc: 'Administrateur, Gérant', active: true },
-          { icon: Mail, name: 'Email', desc: 'Administrateur, Gérant', active: true },
-          { icon: Smartphone, name: 'Push', desc: 'Tous les rôles', active: true },
-        ].map((channel, i) => (
-          <div 
-            key={i}
-            className="rounded-2xl border border-dark-800/40 glass-card p-5 text-center transition hover:border-primary-500"
-          >
-            <div className="flex items-center justify-center gap-2">
-              <channel.icon className="w-5 h-5 text-primary-400" />
-              <span className="font-medium text-white">{channel.name}</span>
-            </div>
-            <p className="text-xs text-dark-400 mt-1">{channel.desc}</p>
-            <label className="flex items-center justify-center gap-2 mt-3 text-xs cursor-pointer select-none text-dark-400 hover:text-white">
-              <input type="checkbox" defaultChecked={channel.active} className="accent-primary-500 rounded" />
-              <span>Actif</span>
-            </label>
-          </div>
-        ))}
-      </div>
+      {/* Où arrivent les alertes : seul canal réellement branché (core/signals.py) */}
+      <p className="flex items-center justify-center gap-2 text-xs text-dark-400">
+        <Bell className="w-4 h-4 text-primary-400" />
+        Les alertes de stock apparaissent dans la cloche et la page Notifications.
+      </p>
 
       {/* QUICK ADJUSTMENT MODAL */}
       {isAdjustmentModalOpen && selectedStockItem && (
