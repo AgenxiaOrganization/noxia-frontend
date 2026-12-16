@@ -34,6 +34,7 @@ import { getMembership } from '@/lib/auth'
 import { ensureArray } from '@/lib/api'
 import PosDevices from '@/components/finance/PosDevices'
 import { FeatureLockedScreen, isFeatureNotIncludedError } from '@/components/ui/FeatureLockedScreen'
+import { NumberInput } from '@/components/ui/NumberInput'
 
 const enhanceSignatureCanvas = (imageSrc: string): Promise<string> => {
   return new Promise((resolve) => {
@@ -1192,13 +1193,12 @@ export default function FinancePage() {
                   <div className="space-y-2">
                     <label className="block text-xs font-medium text-slate-300">Taux de TVA applicable (%)</label>
                     <div className="flex gap-2">
-                      <input
-                        type="number"
+                      <NumberInput
                         min="0"
                         max="100"
                         step="0.1"
                         value={editingTvaRate}
-                        onChange={(e) => setEditingTvaRate(parseFloat(e.target.value) || 0)}
+                        onValueChange={(v) => setEditingTvaRate(v)} fallback={0}
                         className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm outline-none focus:border-indigo-500 font-bold"
                       />
                       <button
@@ -1316,12 +1316,11 @@ export default function FinancePage() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Montant (F) *</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="1"
                     required
                     value={expenseForm.amount}
-                    onChange={(e) => setExpenseForm({ ...expenseForm, amount: parseFloat(e.target.value) || 0 })}
+                    onValueChange={(v) => setExpenseForm({ ...expenseForm, amount: v })} fallback={0}
                     className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm outline-none focus:border-indigo-500"
                   />
                 </div>
@@ -1493,12 +1492,11 @@ export default function FinancePage() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Salaire de base (F) *</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="0"
                     required
                     value={payrollForm.base_salary}
-                    onChange={(e) => setPayrollForm({ ...payrollForm, base_salary: parseFloat(e.target.value) || 0 })}
+                    onValueChange={(v) => setPayrollForm({ ...payrollForm, base_salary: v })} fallback={0}
                     className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm outline-none"
                   />
                 </div>
@@ -1507,32 +1505,29 @@ export default function FinancePage() {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Primes (F)</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="0"
                     value={payrollForm.prime}
-                    onChange={(e) => setPayrollForm({ ...payrollForm, prime: parseFloat(e.target.value) || 0 })}
+                    onValueChange={(v) => setPayrollForm({ ...payrollForm, prime: v })} fallback={0}
                     className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Commission (%)</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="0"
                     max="100"
                     value={payrollForm.commission_rate}
-                    onChange={(e) => setPayrollForm({ ...payrollForm, commission_rate: parseFloat(e.target.value) || 0 })}
+                    onValueChange={(v) => setPayrollForm({ ...payrollForm, commission_rate: v })} fallback={0}
                     className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-300 mb-1">Déductions (F)</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="0"
                     value={payrollForm.deductions}
-                    onChange={(e) => setPayrollForm({ ...payrollForm, deductions: parseFloat(e.target.value) || 0 })}
+                    onValueChange={(v) => setPayrollForm({ ...payrollForm, deductions: v })} fallback={0}
                     className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm outline-none"
                   />
                 </div>

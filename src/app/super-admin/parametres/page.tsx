@@ -17,6 +17,7 @@ import { countriesData, timezonesList, splitPhoneNumber } from '@/lib/countriesD
 import Loader from '@/components/ui/Loader'
 import PlatformUsersSection from '@/components/super-admin/PlatformUsersSection'
 import PlatformStampSection from '@/components/super-admin/PlatformStampSection'
+import { NumberInput } from '@/components/ui/NumberInput'
 
 // Reflete VerificationDocument.DocumentType (companies/models.py) — a garder
 // synchronise avec le backend si de nouveaux types y sont ajoutes.
@@ -461,7 +462,7 @@ export default function SuperAdminParametres() {
                 <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>TVA (%)</label>
                 <div className="relative">
                   <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: '#64748b' }} />
-                  <input type="number" value={company.tva} onChange={(e) => setCompany({ ...company, tva: parseInt(e.target.value) || 0 })} className="w-full rounded-lg px-4 py-2.5 pl-10 text-white text-sm outline-none transition" style={{ background: 'rgba(51, 65, 85, 0.5)', border: '1px solid #334155' }} />
+                  <NumberInput value={company.tva} onValueChange={(v) => setCompany({ ...company, tva: v })} fallback={0} integer className="w-full rounded-lg px-4 py-2.5 pl-10 text-white text-sm outline-none transition" style={{ background: 'rgba(51, 65, 85, 0.5)', border: '1px solid #334155' }} />
                 </div>
               </div>
             </div>

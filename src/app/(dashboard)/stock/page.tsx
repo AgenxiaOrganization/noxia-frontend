@@ -96,7 +96,10 @@ export default function StockPage() {
       setMovements(apiMovements.map((m: any) => ({
         id: m.id,
         product: m.product_name || 'Produit inconnu',
-        type: m.movement_type === 'entry' ? 'entree' : m.movement_type === 'loss' ? 'perte' : 'sortie',
+        // Un ajustement (inventaire, modification du produit) FIXE le stock a `quantity` :
+        // ce n'est ni une entree ni une sortie.
+        type: m.movement_type === 'entry' ? 'entree' : m.movement_type === 'loss' ? 'perte'
+          : m.movement_type === 'adjustment' ? 'ajustement' : 'sortie',
         qty: parseFloat(m.quantity as string),
         date: m.created_at ? new Date(m.created_at).toLocaleString('fr-FR', { 
           day: '2-digit', 

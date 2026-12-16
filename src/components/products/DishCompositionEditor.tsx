@@ -1,6 +1,7 @@
 'use client'
 
 import { ListPlus, Plus, Trash2 } from 'lucide-react'
+import { NumberInput } from '@/components/ui/NumberInput'
 import type { DishOptionGroup, ProductKind } from '@/lib/api/catalog'
 import type { ProductFormCategory } from './ProductFormModal'
 
@@ -136,8 +137,8 @@ export default function DishCompositionEditor({
               </label>
               <label className="flex items-center gap-1 text-xs" style={{ color: '#94a3b8' }}>
                 Jusqu&apos;à
-                <input type="number" min="1" max={Math.max(group.options.length, 1)} value={group.max_choices}
-                  onChange={e => updateGroup(gi, { max_choices: Math.max(1, parseInt(e.target.value) || 1) })}
+                <NumberInput integer fallback={1} min="1" max={Math.max(group.options.length, 1)} value={group.max_choices}
+                  onValueChange={v => updateGroup(gi, { max_choices: Math.max(1, v) })}
                   className={`${inputClass} w-14 py-1`} style={fieldStyle} />
                 choix
               </label>

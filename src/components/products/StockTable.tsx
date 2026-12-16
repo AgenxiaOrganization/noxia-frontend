@@ -1,7 +1,7 @@
 'use client'
 
 import { tracksStock } from '@/lib/stock'
-import { Package, Plus, Minus, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
+import { Package, Plus, Minus, TrendingUp, TrendingDown, AlertTriangle, ClipboardCheck } from 'lucide-react'
 
 export interface StockRow {
   id: number
@@ -21,7 +21,7 @@ export interface StockRow {
 export interface StockMovementRow {
   id: number
   product: string
-  type: 'entree' | 'sortie' | 'perte'
+  type: 'entree' | 'sortie' | 'perte' | 'ajustement'
   qty: number
   date: string
   user: string
@@ -163,7 +163,8 @@ export default function StockTable({ products, movements = [], onAdjust }: Stock
           <h3 className="font-semibold text-sm text-white mb-3">Mouvements récents</h3>
           <div className="space-y-2 max-h-[200px] overflow-y-auto">
             {movements.slice(0, 10).map((movement) => {
-              const color = movement.type === 'entree' ? '#22c55e' : movement.type === 'perte' ? '#f59e0b' : '#ef4444'
+              const isAdjustment = movement.type === 'ajustement'
+              const color = movement.type === 'entree' ? '#22c55e' : movement.type === 'perte' ? '#f59e0b' : isAdjustment ? '#818cf8' : '#ef4444'
               return (
                 <div
                   key={movement.id}
@@ -175,12 +176,15 @@ export default function StockTable({ products, movements = [], onAdjust }: Stock
                       <TrendingUp className="w-4 h-4" style={{ color }} />
                     ) : movement.type === 'perte' ? (
                       <AlertTriangle className="w-4 h-4" style={{ color }} />
+                    ) : isAdjustment ? (
+                      <ClipboardCheck className="w-4 h-4" style={{ color }} />
                     ) : (
                       <TrendingDown className="w-4 h-4" style={{ color }} />
                     )}
                     <div>
                       <span className="text-white">{movement.product}</span>
                       {movement.type === 'perte' && <span className="text-xs ml-2 font-medium" style={{ color }}>Perte</span>}
+                      {isAdjustment && <span className="text-xs ml-2 font-medium" style={{ color }}>Stock fixé</span>}
                       <span className="text-xs ml-2" style={{ color: '#64748b' }}>{movement.date}</span>
                       {movement.absorbed && (
                         <div className="text-xs" style={{ color: '#64748b' }}>{movement.note} • déjà compté à l&apos;inventaire, stock inchangé</div>
@@ -192,7 +196,7 @@ export default function StockTable({ products, movements = [], onAdjust }: Stock
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-semibold" style={{ color }}>
-                      {movement.type === 'entree' ? '+' : '-'}{movement.qty}
+                      {isAdjustment ? `= ${movement.qty}` : `${movement.type === 'entree' ? '+' : '-'}${movement.qty}`}
                     </span>
                     <span className="text-xs" style={{ color: '#64748b' }}>{movement.user}</span>
                   </div>

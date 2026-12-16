@@ -2,6 +2,7 @@
 
 import { tracksStock } from '@/lib/stock'
 import { useState } from 'react'
+import { NumberInput } from '@/components/ui/NumberInput'
 
 export interface StockAdjustmentTarget {
   name: string
@@ -149,23 +150,21 @@ export default function StockAdjustmentModal({ product, type, isSaving, onSubmit
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>Nbr de casiers</label>
-                    <input
-                      type="number"
+                    <NumberInput
                       min="1"
                       step="1"
                       value={adjustmentQty}
-                      onChange={(e) => setAdjustmentQty(Math.max(1, parseInt(e.target.value) || 1))}
+                      onValueChange={(v) => setAdjustmentQty(Math.max(1, v))} fallback={1} integer
                       className="w-full rounded-lg px-4 py-2.5 text-white text-sm outline-none transition bg-slate-900 border border-slate-700 focus:border-indigo-500"
                     />
                   </div>
                   <div>
                     <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>Unités par casier</label>
-                    <input
-                      type="number"
+                    <NumberInput
                       min="1"
                       step="1"
                       value={unitsPerPackageInput}
-                      onChange={(e) => setUnitsPerPackageInput(Math.max(1, parseInt(e.target.value) || 1))}
+                      onValueChange={(v) => setUnitsPerPackageInput(Math.max(1, v))} fallback={1} integer
                       className="w-full rounded-lg px-4 py-2.5 text-white text-sm outline-none transition bg-slate-900 border border-slate-700 focus:border-indigo-500"
                     />
                   </div>
@@ -180,12 +179,11 @@ export default function StockAdjustmentModal({ product, type, isSaving, onSubmit
             ) : (
               <div>
                 <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>Quantité (en unités)</label>
-                <input
-                  type="number"
+                <NumberInput
                   min="1"
                   step="1"
                   value={adjustmentQty}
-                  onChange={(e) => setAdjustmentQty(Math.max(1, parseInt(e.target.value) || 1))}
+                  onValueChange={(v) => setAdjustmentQty(Math.max(1, v))} fallback={1} integer
                   className="w-full rounded-lg px-4 py-2.5 text-white text-sm outline-none transition"
                   style={{ background: 'rgba(51, 65, 85, 0.5)', border: '1px solid #334155' }}
                 />
