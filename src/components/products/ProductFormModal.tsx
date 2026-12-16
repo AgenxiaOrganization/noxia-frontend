@@ -5,6 +5,7 @@ import { ChefHat, ImagePlus, Layers, Package, Plus, Search, Sparkles, X } from '
 import type { Supplier } from '@/lib/api/inventory'
 import type { DishOptionGroup, ProductKind } from '@/lib/api/catalog'
 import DishCompositionEditor, { type DishCandidate, type DishComponentRow } from './DishCompositionEditor'
+import { NumberInput } from '@/components/ui/NumberInput'
 
 export interface ProductFormCategory {
   id: number
@@ -282,9 +283,18 @@ export default function ProductFormModal({
   }
 
   const [formError, setFormError] = useState<string | null>(null)
+  const [priceMissing, setPriceMissing] = useState(false)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    // Un article a 0 F s'encaisserait gratuitement a la caisse. Seul un element de
+    // cuisine (accompagnement servi dans un plat) peut ne pas avoir de prix propre.
+    if (kind !== 'element' && !(Number(formData.pricePerUnit) > 0)) {
+      setPriceMissing(true)
+      setFormError(isDish ? 'Indiquez le prix du plat.' : 'Indiquez le prix unitaire (supérieur à 0 F).')
+      return
+    }
+    setPriceMissing(false)
     if (isDish) {
       const components = formData.components.filter(c => c.component)
       if (components.length === 0 && formData.optionGroups.length === 0) {
@@ -476,16 +486,20 @@ export default function ProductFormModal({
               <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>
                 {isDish ? 'Prix du plat (F) *' : kind === 'element' ? 'Prix vendu seul (F) *' : isFood ? 'Prix (F) *' : 'Prix unitaire (F) *'}
               </label>
-              <input
-                type="number"
+              <NumberInput
                 min="0"
                 step="50"
                 value={formData.pricePerUnit}
-                onChange={(e) => setFormData({ ...formData, pricePerUnit: parseFloat(e.target.value) || 0 })}
+                onValueChange={(v) => {
+                  setFormData({ ...formData, pricePerUnit: v })
+                  if (v > 0) setPriceMissing(false)
+                }} fallback={0}
                 className="w-full rounded-lg px-3 py-2.5 text-white text-sm outline-none transition"
-                style={{ background: 'rgba(51, 65, 85, 0.5)', border: '1px solid #334155' }}
+                style={{ background: 'rgba(51, 65, 85, 0.5)', border: `1px solid ${priceMissing ? '#ef4444' : '#334155'}` }}
+                aria-invalid={priceMissing}
                 required
               />
+              {priceMissing && <p className="mt-1 text-[11px] text-red-400">Prix obligatoire</p>}
             </div>
 
             {formData.subCategory === 'casier' && (
@@ -527,12 +541,11 @@ export default function ProductFormModal({
                   <>
                     <div>
                       <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>Nb unités/casier *</label>
-                      <input
-                        type="number"
+                      <NumberInput
                         min="1"
                         step="1"
                         value={formData.unitsPerPackage}
-                        onChange={(e) => setFormData({ ...formData, unitsPerPackage: parseInt(e.target.value) || 1 })}
+                        onValueChange={(v) => setFormData({ ...formData, unitsPerPackage: v })} fallback={1} integer
                         className="w-full rounded-lg px-3 py-2.5 text-white text-sm outline-none transition"
                         style={{ background: 'rgba(51, 65, 85, 0.5)', border: '1px solid #334155' }}
                         required
@@ -540,12 +553,11 @@ export default function ProductFormModal({
                     </div>
                     <div>
                       <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>Nombre de casiers</label>
-                      <input
-                        type="number"
+                      <NumberInput
                         min="0"
                         step="1"
                         value={formData.stock}
-                        onChange={(e) => setFormData({ ...formData, stock: parseInt(e.target.value) || 0 })}
+                        onValueChange={(v) => setFormData({ ...formData, stock: v })} fallback={0} integer
                         className="w-full rounded-lg px-3 py-2.5 text-white text-sm outline-none transition"
                         style={{ background: 'rgba(51, 65, 85, 0.5)', border: '1px solid #334155' }}
                       />
@@ -554,12 +566,11 @@ export default function ProductFormModal({
                 ) : (
                   <div>
                     <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>{kind === 'element' ? 'Portions en stock' : 'Quantité en stock'}</label>
-                    <input
-                      type="number"
+                    <NumberInput
                       min="0"
                       step="1"
                       value={formData.stock < 0 ? 0 : formData.stock}
-                      onChange={(e) => setFormData({ ...formData, stock: parseInt(e.target.value) || 0 })}
+                      onValueChange={(v) => setFormData({ ...formData, stock: v })} fallback={0} integer
                       className="w-full rounded-lg px-3 py-2.5 text-white text-sm outline-none transition"
                       style={{ background: 'rgba(51, 65, 85, 0.5)', border: '1px solid #334155' }}
                       required
@@ -569,12 +580,11 @@ export default function ProductFormModal({
 
                 <div>
                   <label className="block text-xs mb-1" style={{ color: '#94a3b8' }}>Seuil alerte</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="0"
                     step="1"
                     value={formData.minStock}
-                    onChange={(e) => setFormData({ ...formData, minStock: parseInt(e.target.value) || 0 })}
+                    onValueChange={(v) => setFormData({ ...formData, minStock: v })} fallback={0} integer
                     className="w-full rounded-lg px-3 py-2.5 text-white text-sm outline-none transition"
                     style={{ background: 'rgba(51, 65, 85, 0.5)', border: '1px solid #334155' }}
                   />

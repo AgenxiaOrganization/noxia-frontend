@@ -24,6 +24,12 @@ export default function EmployeeTable({ employees, onEdit, onDelete, onToggleAct
   }
 
   const expirationLabel = (employee: EmployeeRow) => {
+    if (!employee.employeeId) {
+      // ID efface apres expiration (purge automatique) : il faut en generer un nouveau.
+      return employee.activation_code_expires_at
+        ? `Expiré le ${new Date(employee.activation_code_expires_at).toLocaleDateString()} : à régénérer`
+        : 'Aucun ID : à régénérer'
+    }
     if (!employee.activation_code_expires_at) return "Pas d'expiration"
     const date = new Date(employee.activation_code_expires_at)
     return employee.is_activation_code_expired
@@ -87,18 +93,26 @@ export default function EmployeeTable({ employees, onEdit, onDelete, onToggleAct
                     <td className="px-4 py-3">
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-1">
-                          <code className="text-xs font-mono" style={{ color: '#818cf8' }}>{isIdVisible ? employee.employeeId : '••••••••'}</code>
-                          <button onClick={() => setShowEmployeeId(isIdVisible ? null : employee.id)} className="p-0.5 rounded hover:bg-white/10 transition" style={{ color: '#94a3b8' }} title={isIdVisible ? 'Masquer' : 'Afficher'}>
-                            {isIdVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                          </button>
-                          <button onClick={() => copyToClipboard(employee.employeeId)} className="p-0.5 rounded hover:bg-white/10 transition" style={{ color: '#94a3b8' }} title="Copier">
-                            <Copy className="w-3 h-3" />
-                          </button>
+                          {employee.employeeId ? (
+                            <>
+                              <code className="text-xs font-mono" style={{ color: '#818cf8' }}>{isIdVisible ? employee.employeeId : '••••••••'}</code>
+                              <button onClick={() => setShowEmployeeId(isIdVisible ? null : employee.id)} className="p-0.5 rounded hover:bg-white/10 transition" style={{ color: '#94a3b8' }} title={isIdVisible ? 'Masquer' : 'Afficher'}>
+                                {isIdVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                              </button>
+                              <button onClick={() => copyToClipboard(employee.employeeId)} className="p-0.5 rounded hover:bg-white/10 transition" style={{ color: '#94a3b8' }} title="Copier">
+                                <Copy className="w-3 h-3" />
+                              </button>
+                            </>
+                          ) : (
+                            <button onClick={() => onRegenerateId(employee)} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold transition hover:bg-yellow-500/20" style={{ color: '#f59e0b' }} title="Générer un nouvel ID">
+                              <RefreshCw className="w-3 h-3" /> Régénérer
+                            </button>
+                          )}
                           <button onClick={() => onOpenExpiration(employee)} className="p-0.5 rounded hover:bg-white/10 transition" style={{ color: '#94a3b8' }} title="Paramétrer l'expiration">
                             <Calendar className="w-3 h-3" />
                           </button>
                         </div>
-                        <span className={`text-[10px] ${employee.is_activation_code_expired ? 'text-red-400 font-semibold' : 'text-slate-400'}`}>{expirationLabel(employee)}</span>
+                        <span className={`text-[10px] ${employee.is_activation_code_expired || !employee.employeeId ? 'text-red-400 font-semibold' : 'text-slate-400'}`}>{expirationLabel(employee)}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-xs" style={{ color: '#94a3b8' }}>
@@ -200,7 +214,13 @@ export default function EmployeeTable({ employees, onEdit, onDelete, onToggleAct
                 <div className="flex items-center justify-between">
                   <span className="text-xs" style={{ color: '#94a3b8' }}>ID Employé</span>
                   <div className="flex items-center gap-1">
-                    <code className="text-xs font-mono bg-slate-950 px-2 py-0.5 rounded text-indigo-300">{isIdVisible ? employee.employeeId || 'Non généré' : '••••••••'}</code>
+                    {employee.employeeId ? (
+                      <code className="text-xs font-mono bg-slate-950 px-2 py-0.5 rounded text-indigo-300">{isIdVisible ? employee.employeeId : '••••••••'}</code>
+                    ) : (
+                      <button onClick={() => onRegenerateId(employee)} className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-semibold hover:bg-yellow-500/20" style={{ color: '#f59e0b' }}>
+                        <RefreshCw className="w-3.5 h-3.5" /> Régénérer
+                      </button>
+                    )}
                     {employee.employeeId && (
                       <>
                         <button onClick={() => copyToClipboard(employee.employeeId)} className="p-1 rounded hover:bg-slate-800 text-slate-400">
@@ -216,7 +236,7 @@ export default function EmployeeTable({ employees, onEdit, onDelete, onToggleAct
                     </button>
                   </div>
                 </div>
-                <p className={`text-[10px] text-right ${employee.is_activation_code_expired ? 'text-red-400 font-semibold' : 'text-slate-500'}`}>{expirationLabel(employee)}</p>
+                <p className={`text-[10px] text-right ${employee.is_activation_code_expired || !employee.employeeId ? 'text-red-400 font-semibold' : 'text-slate-500'}`}>{expirationLabel(employee)}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs pt-1">

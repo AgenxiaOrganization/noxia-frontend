@@ -12,6 +12,7 @@ import { createInventoryApi, type StockItem } from '@/lib/api/inventory'
 import { ensureArray } from '@/lib/api'
 import Loader from '@/components/ui/Loader'
 import { toast } from 'sonner'
+import { NumberInput } from '@/components/ui/NumberInput'
 
 interface AlertRow {
   id: number
@@ -392,7 +393,7 @@ export default function SuperAdminAlertes() {
 
               <div>
                 <label className="block text-xs font-semibold mb-1 text-dark-400">Quantité à ajouter ({selectedStockItem.unit || 'unités'})</label>
-                <input type="number" min="1" required value={adjustQty} onChange={(e) => setAdjustQty(parseInt(e.target.value) || 1)} className="w-full rounded-lg px-3 py-2 text-white text-sm outline-none bg-dark-950/50 border border-dark-800/60 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition" />
+                <NumberInput min="1" required value={adjustQty} onValueChange={(v) => setAdjustQty(v)} fallback={1} integer className="w-full rounded-lg px-3 py-2 text-white text-sm outline-none bg-dark-950/50 border border-dark-800/60 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition" />
               </div>
 
               <div>
