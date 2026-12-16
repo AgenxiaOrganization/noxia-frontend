@@ -27,7 +27,7 @@ export function Hero({ showcase }: { showcase: Showcase | null }) {
       {/* Photographie : zoom d'entrée très lent, joué une seule fois */}
       <div className="nx-hero-zoom absolute inset-0 -z-20" aria-hidden="true">
         <Image
-          src="/images/noxia/noxiaHero.png"
+          src="/images/noxia/noxia-caisse-bar.jpg"
           alt=""
           fill
           priority

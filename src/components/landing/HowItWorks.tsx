@@ -64,14 +64,14 @@ export function HowItWorks() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12">
           <LandingImageCard
             index={0}
-            src="/images/noxia/dashboard-noxia.jpg"
-            alt="Un responsable consulte le tableau de bord NOXIA"
+            src="/images/noxia/tableau-de-bord-noxia.jpg"
+            alt="Le tableau de bord NOXIA : chiffre d'affaires, ventes, alertes de stock et dernières transactions"
             title="Gardez le contrôle"
             description="Consultez vos indicateurs et suivez l'activité de votre établissement."
             icon="dashboard"
             color="#818cf8"
             aspectClassName="aspect-[2/1] md:aspect-[5/2]"
-            objectClassName="object-[25%_center]"
+            objectClassName="object-top"
           />
           {/* Le fichier source porte une bande violette en haut et un liseré à gauche : rognés au cadrage. */}
           <LandingImageCard
