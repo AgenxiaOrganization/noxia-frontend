@@ -7,8 +7,9 @@ import {
   Key, Save, CheckCircle,
   FileText, Upload, Check, X, Clock, AlertCircle,
   FileCheck, FileX, FileClock, Download, User, Camera,
-  BadgeCheck, Fingerprint
+  BadgeCheck, Fingerprint, Database
 } from 'lucide-react'
+import DataExportCard from '@/components/settings/DataExportCard'
 import { getUser, getCompany, getMembership, saveSession } from '@/lib/auth'
 import { getMe, updateMe, uploadMyPhoto } from '@/lib/api'
 import {
@@ -412,6 +413,7 @@ export default function SettingsPage() {
           { id: 'profile', label: 'Mon Profil', icon: User },
           { id: 'general', label: 'Général', icon: Building2 },
           { id: 'documents', label: 'Documents', icon: FileText },
+          ...(profile.role === 'administrateur' ? [{ id: 'data', label: 'Mes données', icon: Database }] : []),
         ].map(tab => {
           const Icon = tab.icon
           const isDocuments = tab.id === 'documents'
@@ -1088,6 +1090,9 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+
+      {/* ===== MES DONNÉES (administrateur) ===== */}
+      {activeTab === 'data' && profile.role === 'administrateur' && <DataExportCard />}
     </div>
   )
 }

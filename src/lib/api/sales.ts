@@ -218,3 +218,35 @@ export async function downloadSalesReportExcel(period: string = 'semaine', targe
     'Échec du téléchargement du rapport de ventes Excel.',
   )
 }
+
+/** Historique des ventes (GET /sales/history/) : une page, les totaux de la sélection
+ *  et, pour l'administrateur et le gérant, la liste des personnes qui ont encaissé. */
+export interface SaleHistoryFilters {
+  page?: number
+  page_size?: number
+  date_from?: string
+  date_to?: string
+  status?: string
+  payment_method?: string
+  source?: string
+  cashier?: string
+  q?: string
+}
+
+export interface SaleHistoryPage {
+  count: number
+  next: string | null
+  previous: string | null
+  results: (Sale & { number?: string; source?: 'web' | 'desktop'; received_at?: string | null; cashier_email?: string })[]
+  summary: { count: number; paid_count: number; paid_total: string | number; cancelled_count: number }
+  sees_all: boolean
+  cashiers?: { id: number; name: string }[]
+}
+
+export function getSalesHistory(filters: SaleHistoryFilters): Promise<SaleHistoryPage> {
+  const params = new URLSearchParams()
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
+  })
+  return get<SaleHistoryPage>(`/sales/history/?${params.toString()}`, { skipCache: true })
+}

@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { AlertTriangle, CreditCard, Loader2, LogOut } from 'lucide-react'
+import { AlertTriangle, CreditCard, Download, Loader2, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 import { getMySubscription, subscribeToPlan, getPlans, type Plan, type Subscription } from '@/lib/api/subscription'
-import { clearSession } from '@/lib/auth'
+import { clearSession, getMembership } from '@/lib/auth'
+import { downloadCompanyData } from '@/lib/api/dataExport'
 import PvitPaymentModal from '@/components/payments/PvitPaymentModal'
 
 /**
@@ -34,6 +35,24 @@ export default function SubscriptionBlockModal({
   const [isLoading, setIsLoading] = useState(true)
   const [activatingCode, setActivatingCode] = useState<Plan['code'] | null>(null)
   const [paymentModalPlan, setPaymentModalPlan] = useState<Plan | null>(null)
+  const [isExporting, setIsExporting] = useState(false)
+  // Lu après le montage : localStorage n'existe pas au rendu serveur.
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => { setIsAdmin(getMembership()?.role === 'administrateur') }, [])
+
+  // Les données restent à l'établissement même sans abonnement : l'administrateur
+  // peut toujours les reprendre (GET /data-export/, ouvert malgré l'expiration).
+  const handleExport = async () => {
+    setIsExporting(true)
+    try {
+      await downloadCompanyData()
+      toast.success('Vos données ont été téléchargées.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Le téléchargement des données a échoué.')
+    } finally {
+      setIsExporting(false)
+    }
+  }
 
   useEffect(() => {
     Promise.all([getMySubscription(), getPlans()])
@@ -128,6 +147,29 @@ export default function SubscriptionBlockModal({
               ))}
           </div>
         )}
+
+        <div className="mt-5 pt-4 text-center" style={{ borderTop: '1px solid #334155' }}>
+          {isAdmin ? (
+            <>
+              <button
+                onClick={handleExport}
+                disabled={isExporting}
+                className="w-full py-2.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 disabled:opacity-50"
+                style={{ color: '#e2e8f0', border: '1px solid #475569' }}
+              >
+                {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                Télécharger mes données (Excel)
+              </button>
+              <p className="text-xs mt-2" style={{ color: '#64748b' }}>
+                Ventes et articles vendus, produits, stock, dépenses, paie, employés : tout ce que vous avez saisi.
+              </p>
+            </>
+          ) : (
+            <p className="text-xs" style={{ color: '#64748b' }}>
+              L&apos;administrateur de l&apos;établissement peut télécharger toutes vos données.
+            </p>
+          )}
+        </div>
 
         <button
           onClick={() => { clearSession(); window.location.href = '/login' }}
